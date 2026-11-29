@@ -2,6 +2,7 @@ const sidebarElement = () => document.querySelector('[data-mobile-sidebar]');
 const backdropElement = () => document.querySelector('[data-sidebar-backdrop]');
 const mainContentElement = () => document.querySelector('[data-main-content]');
 
+let paymentStatusToastTimer;
 let sidebarOpen = false;
 const COLLAPSE_STORAGE_KEY = 'smpppln.sidebar.collapsed';
 
@@ -132,6 +133,33 @@ function applyPelangganFilters() {
     document.querySelector('[data-pelanggan-empty]')?.classList.toggle('hidden', visible > 0);
 }
 
+function applyTagihanStatusFilter() {
+    const statusFilter = document.querySelector('[data-tagihan-status]');
+    const rows = document.querySelectorAll('[data-tagihan-row]');
+
+    if (!rows.length) {
+        return;
+    }
+
+    const selectedStatus = statusFilter?.value ?? 'semua';
+    let visible = 0;
+
+    rows.forEach((row) => {
+        const matchesStatus = selectedStatus === 'semua' || row.dataset.statusPembayaran === selectedStatus;
+        row.classList.toggle('hidden', !matchesStatus);
+
+        if (matchesStatus) {
+            visible += 1;
+        }
+    });
+
+    document.querySelector('[data-tagihan-empty]')?.classList.toggle('hidden', visible > 0);
+    const visibleCount = document.querySelector('[data-tagihan-visible-count]');
+    if (visibleCount) {
+        visibleCount.textContent = `${visible.toLocaleString('id-ID')} pelanggan ditampilkan`;
+    }
+}
+
 function formatRupiah(value) {
     return 'Rp' + Number(value || 0).toLocaleString('id-ID');
 }
@@ -145,6 +173,7 @@ function openDetail(trigger) {
     }
 
     const data = source.dataset;
+    modal.dataset.currentIdpel = data.idpel || '';
     const setText = (selector, value) => {
         const el = modal.querySelector(selector);
         if (el) {
@@ -215,6 +244,121 @@ function updateDetailMap(modal, latValue, lngValue) {
 function closeDetail() {
     document.querySelector('[data-detail-modal]')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
+}
+
+function showPaymentStatusToast(message, success) {
+    const toast = document.querySelector('[data-payment-status-toast]');
+
+    if (!toast) {
+        return;
+    }
+
+    toast.textContent = message;
+    toast.setAttribute('role', success ? 'status' : 'alert');
+    toast.setAttribute('aria-live', success ? 'polite' : 'assertive');
+    toast.classList.remove(
+        'hidden',
+        'border-emerald-200',
+        'bg-emerald-50',
+        'text-emerald-800',
+        'border-red-200',
+        'bg-red-50',
+        'text-red-700',
+    );
+    toast.classList.add(
+        success ? 'border-emerald-200' : 'border-red-200',
+        success ? 'bg-emerald-50' : 'bg-red-50',
+        success ? 'text-emerald-800' : 'text-red-700',
+    );
+
+    window.clearTimeout(paymentStatusToastTimer);
+    paymentStatusToastTimer = window.setTimeout(() => {
+        toast.classList.add('hidden');
+    }, success ? 2000 : 5000);
+}
+
+async function savePaymentStatus(form) {
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalButtonText = submitButton?.textContent;
+
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Menyimpan...';
+    }
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+        });
+        const contentType = response.headers.get('content-type') ?? '';
+
+        if (!response.ok) {
+            if (response.status === 419) {
+                throw new Error('Sesi berakhir. Muat ulang halaman lalu coba kembali.');
+            }
+
+            if (response.status === 422 && contentType.includes('application/json')) {
+                const result = await response.json();
+                throw new Error(result.errors?.status_pembayaran?.[0] ?? result.message ?? 'Status pembayaran tidak valid.');
+            }
+
+            throw new Error('Status pembayaran gagal disimpan. Coba lagi.');
+        }
+
+        if (!contentType.includes('application/json')) {
+            throw new Error(response.redirected
+                ? 'Sesi login berakhir. Silakan masuk kembali.'
+                : 'Respons server tidak valid. Muat ulang halaman lalu coba kembali.');
+        }
+
+        const result = await response.json();
+
+        if (!result.status_pembayaran) {
+            throw new Error('Server tidak mengembalikan status pembayaran yang tersimpan.');
+        }
+
+        const modal = form.closest('[data-detail-modal]');
+        const statusSelect = form.querySelector('[data-detail-status]');
+        const currentIdpel = modal?.dataset.currentIdpel;
+        const statusClasses = {
+            'Belum Bayar': ['bg-amber-50', 'text-amber-700'],
+            'Belum Lunas': ['bg-rose-50', 'text-rose-700'],
+            'Janji Bayar': ['bg-blue-50', 'text-blue-700'],
+            'Sudah Lunas': ['bg-emerald-50', 'text-emerald-700'],
+        };
+        const allStatusClasses = Object.values(statusClasses).flat();
+
+        if (statusSelect) {
+            statusSelect.value = result.status_pembayaran;
+        }
+
+        document.querySelectorAll('[data-pelanggan-row], [data-tagihan-row]').forEach((row) => {
+            if (row.dataset.idpel === currentIdpel) {
+                row.dataset.statusPembayaran = result.status_pembayaran;
+
+                const statusLabel = row.querySelector('[data-tagihan-status-label]');
+                if (statusLabel) {
+                    statusLabel.textContent = result.status_pembayaran;
+                    statusLabel.classList.remove(...allStatusClasses);
+                    statusLabel.classList.add(...(statusClasses[result.status_pembayaran] ?? ['bg-slate-100', 'text-slate-700']));
+                }
+            }
+        });
+
+        applyTagihanStatusFilter();
+        showPaymentStatusToast(result.message ?? 'Status pembayaran berhasil diperbarui.', true);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Status pembayaran gagal disimpan.';
+        showPaymentStatusToast(message, false);
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = originalButtonText;
+        }
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -296,6 +440,17 @@ document.addEventListener('click', (event) => {
     }
 });
 
+document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-payment-status-form]');
+
+    if (!form) {
+        return;
+    }
+
+    event.preventDefault();
+    savePaymentStatus(form);
+});
+
 document.addEventListener('input', (event) => {
     if (event.target.closest('[data-pelanggan-search]')) {
         applyPelangganFilters();
@@ -309,6 +464,9 @@ document.addEventListener('change', (event) => {
         return;
     }
 
+    if (event.target.closest('[data-tagihan-status]')) {
+        applyTagihanStatusFilter();
+    }
 });
 
 document.addEventListener('keydown', (event) => {

@@ -33,6 +33,7 @@ class PelangganPaymentStatusTest extends TestCase
     public function test_customer_detail_contains_the_payment_status_choices(): void
     {
         $pelanggan = Pelanggan::factory()->create([
+            'total_tagihan' => 100000,
             'status_pembayaran' => 'Sudah Lunas',
         ]);
 
@@ -40,12 +41,37 @@ class PelangganPaymentStatusTest extends TestCase
             ->get(route('pelanggan.index'))
             ->assertOk()
             ->assertSee('data-payment-status-form', false)
+            ->assertSee('data-tagihan-status', false)
+            ->assertSee('data-tagihan-status-label', false)
+            ->assertSee('Status Pembayaran')
             ->assertSee('data-status-url="'.route('pelanggan.payment-status', $pelanggan).'"', false)
             ->assertSee('<option value="Belum Bayar">Belum Bayar</option>', false)
             ->assertSee('<option value="Belum Lunas">Belum Lunas</option>', false)
             ->assertSee('<option value="Janji Bayar">Janji Bayar</option>', false)
             ->assertSee('<option value="Sudah Lunas">Sudah Lunas</option>', false)
+            ->assertSee('data-payment-status-toast', false)
             ->assertSee('data-status-pembayaran="Sudah Lunas"', false);
+    }
+
+    public function test_customer_can_save_payment_status_without_leaving_the_detail_page(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+
+        $response = $this->actingAs(User::factory()->create())
+            ->postJson(route('pelanggan.payment-status', $pelanggan), [
+                'status_pembayaran' => 'Sudah Lunas',
+            ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'message' => 'Status pembayaran berhasil diperbarui.',
+                'status_pembayaran' => 'Sudah Lunas',
+            ]);
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'status_pembayaran' => 'Sudah Lunas',
+        ]);
     }
 
     public function test_invalid_payment_status_is_rejected_without_changing_the_customer(): void

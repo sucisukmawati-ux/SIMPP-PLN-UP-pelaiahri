@@ -146,20 +146,86 @@
                 <article class="rounded-[14px] border border-[#EAEAEA] bg-white p-6">
                     <div>
                         <h2 class="text-[15px] font-semibold text-[#111111]">Pelanggan per Tarif</h2>
-                        <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Jumlah pelanggan untuk tiap tarif pada data import.</p>
+                        <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Jumlah pelanggan untuk tiap tarif pada data import, dengan warna berbeda per tarif.</p>
                     </div>
 
-                    <div class="mt-5 space-y-4">
-                        @forelse ($tarifSummary as $item)
-                            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-[13px]">
-                                <span class="font-medium text-[#111111]">{{ $item->tarif }}</span>
-                                <span class="font-mono tabular-nums text-[#6B6B6B]">{{ number_format($item->jumlah, 0, ',', '.') }}</span>
-                                <progress class="col-span-2 h-2 w-full accent-[#22A95B]" max="{{ max($totalPelanggan, 1) }}" value="{{ $item->jumlah }}" aria-label="{{ $item->tarif }}: {{ $item->jumlah }} pelanggan"></progress>
-                            </div>
-                        @empty
-                            <p class="py-6 text-center text-[13px] text-[#6B6B6B]">Belum ada data pelanggan untuk diringkas.</p>
-                        @endforelse
-                    </div>
+                    @php
+                        $tarifChartRows = $tarifSummary->values();
+                        $tarifChartCount = $tarifChartRows->count();
+                        $tarifChartColors = ['#22A95B', '#3B82F6', '#F59E0B', '#8B5CF6', '#EF4444', '#06B6D4', '#F97316', '#EC4899'];
+                        $tarifChartWidth = max(640, $tarifChartCount * 90 + 80);
+                        $tarifChartMax = max(1, (int) $tarifChartRows->max('jumlah'));
+                        $tarifChartPoints = [];
+
+                        foreach ($tarifChartRows as $index => $item) {
+                            $x = $tarifChartCount > 1
+                                ? 48 + $index * (($tarifChartWidth - 96) / ($tarifChartCount - 1))
+                                : $tarifChartWidth / 2;
+                            $y = 220 - ((int) $item->jumlah / $tarifChartMax * 180);
+                            $tarifChartPoints[] = [
+                                'x' => $x,
+                                'y' => $y,
+                                'label' => $item->tarif,
+                                'count' => (int) $item->jumlah,
+                                'color' => $tarifChartColors[$index % count($tarifChartColors)],
+                            ];
+                        }
+                    @endphp
+
+                    @if ($tarifChartPoints !== [])
+                        <div class="mt-5 overflow-x-auto">
+                            <svg
+                                class="h-auto w-full min-w-[640px]"
+                                viewBox="0 0 {{ $tarifChartWidth }} 280"
+                                role="img"
+                                aria-label="Grafik garis jumlah pelanggan per tarif"
+                            >
+                                <title>Jumlah pelanggan per tarif</title>
+                                <desc>Setiap titik menunjukkan jumlah pelanggan untuk satu tarif. Warna tiap titik dan garis membedakan tarif.</desc>
+
+                                @for ($gridLine = 0; $gridLine <= 4; $gridLine++)
+                                    @php($gridY = 40 + $gridLine * 45)
+                                    @php($gridValue = (int) round($tarifChartMax * (4 - $gridLine) / 4))
+                                    <line x1="48" y1="{{ $gridY }}" x2="{{ $tarifChartWidth - 24 }}" y2="{{ $gridY }}" stroke="#EAEAEA" stroke-dasharray="4 5"/>
+                                    <text x="40" y="{{ $gridY + 4 }}" text-anchor="end" fill="#8A8A8A" font-size="11">{{ number_format($gridValue, 0, ',', '.') }}</text>
+                                @endfor
+
+                                @foreach ($tarifChartPoints as $index => $point)
+                                    @if ($index > 0)
+                                        @php($previousPoint = $tarifChartPoints[$index - 1])
+                                        <line
+                                            x1="{{ $previousPoint['x'] }}"
+                                            y1="{{ $previousPoint['y'] }}"
+                                            x2="{{ $point['x'] }}"
+                                            y2="{{ $point['y'] }}"
+                                            stroke="{{ $point['color'] }}"
+                                            stroke-width="3"
+                                            stroke-linecap="round"
+                                        />
+                                    @endif
+                                @endforeach
+
+                                @foreach ($tarifChartPoints as $point)
+                                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="6" fill="white" stroke="{{ $point['color'] }}" stroke-width="3">
+                                        <title>{{ $point['label'] }}: {{ number_format($point['count'], 0, ',', '.') }} pelanggan</title>
+                                    </circle>
+                                    <text x="{{ $point['x'] }}" y="{{ $point['y'] - 12 }}" text-anchor="middle" fill="#111111" font-size="11" font-weight="600">{{ number_format($point['count'], 0, ',', '.') }}</text>
+                                    <text x="{{ $point['x'] }}" y="250" text-anchor="middle" fill="#6B6B6B" font-size="11">{{ $point['label'] }}</text>
+                                @endforeach
+                            </svg>
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+                            @foreach ($tarifChartPoints as $point)
+                                <span class="inline-flex items-center gap-1.5 text-[11px] text-[#6B6B6B]">
+                                    <span class="size-2.5 rounded-full" style="background-color: {{ $point['color'] }};" aria-hidden="true"></span>
+                                    {{ $point['label'] }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="py-6 text-center text-[13px] text-[#6B6B6B]">Belum ada data pelanggan untuk diringkas.</p>
+                    @endif
                 </article>
             </section>
         </div>

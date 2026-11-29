@@ -183,19 +183,33 @@
         {{-- TAB 2: TAGIHAN --}}
         <div data-tab-panel="tagihan" class="hidden space-y-4">
             <section class="flex flex-col gap-3 rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-[13px] text-[#6B6B6B]">Nilai tagihan yang tercantum di file import, tanpa informasi status pembayaran atau periode.</p>
-                <span class="inline-flex items-center rounded-full bg-[#DDF5E6] px-3 py-1 text-[12px] font-medium text-[#22A95B]">{{ $tagihanList->count() }} nominal terdata</span>
+                <p class="text-[13px] text-[#6B6B6B]">Nominal tagihan dari file import. Gunakan status pembayaran untuk menyaring pelanggan.</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="tagihan-status-filter" class="text-[12px] font-medium text-[#6B6B6B]">Status</label>
+                    <select
+                        id="tagihan-status-filter"
+                        data-tagihan-status
+                        class="rounded-full border border-[#EAEAEA] bg-white px-3 py-2 text-[12px] font-medium text-[#111111] outline-none transition focus:border-[#1A1A1A]"
+                    >
+                        <option value="semua">Semua Status</option>
+                        @foreach ($paymentStatusOptions as $paymentStatus)
+                            <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
+                        @endforeach
+                    </select>
+                    <span data-tagihan-visible-count class="inline-flex items-center rounded-full bg-[#DDF5E6] px-3 py-1 text-[12px] font-medium text-[#22A95B]">{{ $tagihanList->count() }} pelanggan ditampilkan</span>
+                </div>
             </section>
 
             <section class="overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-left text-[13px]">
+                    <table class="w-full min-w-[880px] text-left text-[13px]">
                         <thead class="border-b border-[#EAEAEA] bg-[#F4F4F3]/60 text-[12px] font-medium text-[#6B6B6B]">
                             <tr>
                                 <th class="px-6 py-3.5">IDPEL</th>
                                 <th class="px-4 py-3.5">Nama</th>
                                 <th class="px-4 py-3.5">Tarif / Daya</th>
                                 <th class="px-4 py-3.5">No HP</th>
+                                <th class="px-4 py-3.5">Status Pembayaran</th>
                                 <th class="px-4 py-3.5 text-right">Total</th>
                                 <th class="px-6 py-3.5 text-right">Aksi</th>
                             </tr>
@@ -223,6 +237,15 @@
                                     <td class="px-4 py-3.5 font-medium text-[#111111]">{{ $row->nama ?: '-' }}</td>
                                     <td class="px-4 py-3.5 text-[#6B6B6B]">{{ $row->tarif ?: '-' }} / {{ $row->daya ? number_format($row->daya, 0, ',', '.').' VA' : '-' }}</td>
                                     <td class="px-4 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
+                                    <td class="px-4 py-3.5">
+                                        <span data-tagihan-status-label @class([
+                                            'inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium',
+                                            'bg-amber-50 text-amber-700' => $row->status_pembayaran === 'Belum Bayar',
+                                            'bg-rose-50 text-rose-700' => $row->status_pembayaran === 'Belum Lunas',
+                                            'bg-blue-50 text-blue-700' => $row->status_pembayaran === 'Janji Bayar',
+                                            'bg-emerald-50 text-emerald-700' => $row->status_pembayaran === 'Sudah Lunas',
+                                        ])>{{ $row->status_pembayaran }}</span>
+                                    </td>
                                     <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#111111]">Rp{{ number_format((float) $row->total_tagihan, 0, ',', '.') }}</td>
                                     <td class="px-6 py-3.5 text-right">
                                         <button
@@ -240,12 +263,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-6 py-8 text-center text-[13px] text-[#6B6B6B]">Belum ada nilai tagihan yang dapat ditampilkan.</td>
+                                    <td colspan="7" class="px-6 py-8 text-center text-[13px] text-[#6B6B6B]">Belum ada nilai tagihan yang dapat ditampilkan.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+                <p data-tagihan-empty class="hidden px-6 py-8 text-center text-[13px] text-[#6B6B6B]">Tidak ada pelanggan dengan status pembayaran tersebut.</p>
             </section>
         </div>
 
@@ -384,5 +408,13 @@
                 </div>
             </div>
         </div>
+
+        <div
+            data-payment-status-toast
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            class="pointer-events-none fixed right-4 top-4 z-[80] hidden max-w-sm rounded-[12px] border px-4 py-3 text-[13px] font-medium shadow-lg"
+        ></div>
     </div>
 </x-app-layout>

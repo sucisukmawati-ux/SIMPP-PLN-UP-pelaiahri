@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pelanggan;
 use App\Services\PelangganWorkbookImporter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -127,7 +128,7 @@ class PelangganController extends Controller
             ->with('status', 'Data pelanggan berhasil diperbarui.');
     }
 
-    public function updatePaymentStatus(Request $request, Pelanggan $pelanggan): RedirectResponse
+    public function updatePaymentStatus(Request $request, Pelanggan $pelanggan): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'status_pembayaran' => ['required', Rule::in(self::PAYMENT_STATUSES)],
@@ -137,6 +138,13 @@ class PelangganController extends Controller
         ]);
 
         $pelanggan->update($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Status pembayaran berhasil diperbarui.',
+                'status_pembayaran' => $pelanggan->status_pembayaran,
+            ]);
+        }
 
         return redirect()->route('pelanggan.index')
             ->with('status', 'Status pembayaran berhasil diperbarui.');

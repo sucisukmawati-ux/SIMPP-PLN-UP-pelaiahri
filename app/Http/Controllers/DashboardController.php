@@ -23,7 +23,7 @@ class DashboardController extends Controller
         $tarifSummary = Pelanggan::query()
             ->selectRaw("COALESCE(NULLIF(tarif, ''), 'Tidak diketahui') AS tarif, COUNT(*) AS jumlah")
             ->groupBy('tarif')
-            ->orderByDesc('jumlah')
+            ->orderBy('tarif')
             ->get();
         $laporanPelanggan = Pelanggan::query()
             ->orderByDesc('created_at')
