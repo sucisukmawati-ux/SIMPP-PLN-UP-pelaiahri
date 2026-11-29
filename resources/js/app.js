@@ -105,8 +105,7 @@ function exportTable(trigger) {
 
 function applyPelangganFilters() {
     const searchInput = document.querySelector('[data-pelanggan-search]');
-    const wilayahSelect = document.querySelector('[data-pelanggan-wilayah]');
-    const garduSelect = document.querySelector('[data-pelanggan-gardu]');
+    const tarifSelect = document.querySelector('[data-pelanggan-tarif]');
     const rows = document.querySelectorAll('[data-pelanggan-row]');
 
     if (!rows.length) {
@@ -114,16 +113,14 @@ function applyPelangganFilters() {
     }
 
     const keyword = (searchInput?.value ?? '').toLowerCase().trim();
-    const wilayah = wilayahSelect?.value ?? 'semua';
-    const gardu = garduSelect?.value ?? 'semua';
+    const tarif = tarifSelect?.value ?? 'semua';
 
     let visible = 0;
 
     rows.forEach((row) => {
         const matchKeyword = keyword === '' || row.innerText.toLowerCase().includes(keyword);
-        const matchWilayah = wilayah === 'semua' || row.dataset.wilayah === wilayah;
-        const matchGardu = gardu === 'semua' || row.dataset.gardu === gardu;
-        const show = matchKeyword && matchWilayah && matchGardu;
+        const matchTarif = tarif === 'semua' || row.dataset.tarif === tarif;
+        const show = matchKeyword && matchTarif;
 
         row.classList.toggle('hidden', !show);
 
@@ -137,32 +134,6 @@ function applyPelangganFilters() {
 
 function formatRupiah(value) {
     return 'Rp' + Number(value || 0).toLocaleString('id-ID');
-}
-
-function setDetailStatus(status) {
-    const modal = document.querySelector('[data-detail-modal]');
-
-    if (!modal) {
-        return;
-    }
-
-    const isLunas = status === 'lunas';
-
-    modal.dataset.status = status;
-
-    const badge = modal.querySelector('[data-detail-badge]');
-    if (badge) {
-        badge.textContent = isLunas ? 'Lunas' : 'Belum Lunas';
-        badge.classList.toggle('bg-[#DDF5E6]', isLunas);
-        badge.classList.toggle('text-[#22A95B]', isLunas);
-        badge.classList.toggle('bg-[#FBE3E1]', !isLunas);
-        badge.classList.toggle('text-[#D9453D]', !isLunas);
-    }
-
-    const toggle = modal.querySelector('[data-detail-toggle]');
-    if (toggle) {
-        toggle.textContent = isLunas ? 'Tandai Belum Lunas' : 'Tandai Lunas';
-    }
 }
 
 function openDetail(trigger) {
@@ -181,21 +152,17 @@ function openDetail(trigger) {
         }
     };
 
-    modal.dataset.idpel = data.idpel ?? '';
-
     setText('[data-detail-nama]', data.nama || '-');
     setText('[data-detail-idpel]', data.idpel || '-');
     setText('[data-detail-alamat]', data.alamat || '-');
+    setText('[data-detail-nomor-kwh]', data.nomorKwh || '-');
+    setText('[data-detail-kddk]', data.kddk || '-');
     setText('[data-detail-tarifdaya]', [data.tarif, data.daya].filter(Boolean).join(' / ') || '-');
     setText('[data-detail-hp]', data.hp || '-');
-    setText('[data-detail-promo]', data.promo || '-');
-    setText('[data-detail-periode]', data.periode || '-');
-    setText('[data-detail-total]', formatRupiah(data.total));
+    setText('[data-detail-total]', data.total === '' ? '-' : formatRupiah(data.total));
     setText('[data-detail-initial]', (data.nama || 'A').charAt(0).toUpperCase());
 
     updateDetailMap(modal, data.lat, data.lng);
-
-    setDetailStatus(data.status === 'lunas' ? 'lunas' : 'belum');
 
     modal.classList.remove('hidden');
     document.body.classList.add('overflow-hidden');
@@ -239,43 +206,6 @@ function updateDetailMap(modal, latValue, lngValue) {
 function closeDetail() {
     document.querySelector('[data-detail-modal]')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
-}
-
-function toggleDetailStatus() {
-    const modal = document.querySelector('[data-detail-modal]');
-
-    if (!modal) {
-        return;
-    }
-
-    const nextStatus = modal.dataset.status === 'lunas' ? 'belum' : 'lunas';
-    const idpel = modal.dataset.idpel;
-    const isLunas = nextStatus === 'lunas';
-
-    setDetailStatus(nextStatus);
-
-    document.querySelectorAll('[data-tagihan-row]').forEach((row) => {
-        if (row.dataset.idpel !== idpel) {
-            return;
-        }
-
-        row.dataset.status = nextStatus;
-
-        const badge = row.querySelector('[data-status-badge]');
-        if (badge) {
-            badge.textContent = isLunas ? 'Lunas' : 'Belum';
-            badge.classList.toggle('bg-[#DDF5E6]', isLunas);
-            badge.classList.toggle('text-[#22A95B]', isLunas);
-            badge.classList.toggle('bg-[#FBE3E1]', !isLunas);
-            badge.classList.toggle('text-[#D9453D]', !isLunas);
-        }
-    });
-
-    document.querySelectorAll('[data-pelanggan-row]').forEach((row) => {
-        if (row.dataset.idpel === idpel) {
-            row.dataset.status = nextStatus;
-        }
-    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -345,12 +275,6 @@ document.addEventListener('click', (event) => {
         return;
     }
 
-    if (event.target.closest('[data-detail-toggle]')) {
-        toggleDetailStatus();
-
-        return;
-    }
-
     if (event.target.closest('[data-print]')) {
         window.print();
 
@@ -370,31 +294,12 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('change', (event) => {
-    if (event.target.closest('[data-pelanggan-wilayah]') || event.target.closest('[data-pelanggan-gardu]')) {
+    if (event.target.closest('[data-pelanggan-tarif]')) {
         applyPelangganFilters();
 
         return;
     }
 
-    const tagihanSelect = event.target.closest('[data-tagihan-status]');
-    if (tagihanSelect) {
-        const selected = tagihanSelect.value;
-        document.querySelectorAll('[data-tagihan-row]').forEach((row) => {
-            const match = selected === 'semua' || row.dataset.status === selected;
-            row.classList.toggle('hidden', !match);
-        });
-
-        return;
-    }
-
-    const statusSelect = event.target.closest('[data-laporan-status-filter]');
-    if (statusSelect) {
-        const selected = statusSelect.value;
-        document.querySelectorAll('[data-laporan-row]').forEach((row) => {
-            const match = selected === 'semua' || row.dataset.status === selected;
-            row.classList.toggle('hidden', !match);
-        });
-    }
 });
 
 document.addEventListener('keydown', (event) => {

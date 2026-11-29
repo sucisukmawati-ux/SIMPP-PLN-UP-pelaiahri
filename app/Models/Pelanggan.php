@@ -13,6 +13,12 @@ class Pelanggan extends Model
 
     protected $table = 'pelanggan';
 
+    protected $primaryKey = 'idpel';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
     protected $fillable = [
         'id_pelanggan',
         'nama',
@@ -20,8 +26,29 @@ class Pelanggan extends Model
         'unit',
         'nomor_telepon',
         'alamat',
+        'nomor_kwh',
+        'kddk',
+        'tarif',
+        'daya',
+        'total_tagihan',
         'latitude',
         'longitude',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'daya' => 'integer',
+            'total_tagihan' => 'decimal:2',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $pelanggan): void {
+            $pelanggan->setAttribute('idpel', $pelanggan->getAttribute('id_pelanggan'));
+            $pelanggan->setAttribute('no_hp', $pelanggan->getAttribute('nomor_telepon'));
+        });
+    }
 }

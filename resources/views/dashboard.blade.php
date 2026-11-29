@@ -3,120 +3,52 @@
         $statCards = [
             [
                 'label' => 'Total Pelanggan',
-                'value' => '12.480',
-                'delta' => '+2,4%',
+                'value' => number_format($totalPelanggan, 0, ',', '.'),
+                'delta' => 'IDPEL',
                 'positive' => true,
-                'note' => 'dari bulan lalu',
+                'note' => 'pelanggan tersimpan',
                 'icon' => 'users',
             ],
             [
-                'label' => 'Belum Bayar',
-                'value' => '2.099',
-                'delta' => '+1,8%',
-                'positive' => false,
-                'note' => '16,8% dari tagihan',
-                'icon' => 'clock',
+                'label' => 'Nomor HP',
+                'value' => number_format($nomorTeleponCount, 0, ',', '.'),
+                'delta' => 'Kontak',
+                'positive' => true,
+                'note' => 'tersedia di data import',
+                'icon' => 'send',
             ],
             [
-                'label' => 'Sudah Lunas',
-                'value' => '7.761',
-                'delta' => '+5,2%',
+                'label' => 'Lokasi Terdata',
+                'value' => number_format($lokasiCount, 0, ',', '.'),
+                'delta' => 'Koordinat',
                 'positive' => true,
-                'note' => '78,7% rasio lunas',
+                'note' => 'latitude dan longitude',
                 'icon' => 'check-circle',
             ],
             [
-                'label' => 'Total Tagihan',
-                'value' => 'Rp1.284.500.000',
-                'delta' => '+3,1%',
+                'label' => 'Total Tagihan Terdata',
+                'value' => 'Rp'.number_format($totalTagihan, 0, ',', '.'),
+                'delta' => number_format($tagihanCount, 0, ',', '.').' pelanggan',
                 'positive' => true,
-                'note' => '9.860 tagihan terbit',
+                'note' => 'nominal yang tercantum di Excel',
                 'icon' => 'receipt',
             ],
         ];
-
-        $lunasBulanan = [
-            ['bulan' => 'Jun', 'tahun_ini' => 6820, 'tahun_lalu' => 6140],
-            ['bulan' => 'Jul', 'tahun_ini' => 7050, 'tahun_lalu' => 6380],
-            ['bulan' => 'Agu', 'tahun_ini' => 6940, 'tahun_lalu' => 6290],
-            ['bulan' => 'Sep', 'tahun_ini' => 7310, 'tahun_lalu' => 6620],
-            ['bulan' => 'Okt', 'tahun_ini' => 7540, 'tahun_lalu' => 6890],
-            ['bulan' => 'Nov', 'tahun_ini' => 7761, 'tahun_lalu' => 7120],
-        ];
-        $maxLunas = 10000;
-
-        // Koordinat SVG Grafik Garis (viewBox 760 x 230, area plot x: 54..736, y: 20..186)
-        $plotLeft = 54;
-        $plotRight = 736;
-        $plotTop = 20;
-        $plotBottom = 186;
-        $plotHeight = $plotBottom - $plotTop;
-        $pointCount = count($lunasBulanan);
-        $stepX = $pointCount > 1 ? ($plotRight - $plotLeft) / ($pointCount - 1) : 0;
-
-        $tahunIniPoints = [];
-        $tahunLaluPoints = [];
-        foreach ($lunasBulanan as $idx => $item) {
-            $x = round($plotLeft + ($idx * $stepX), 1);
-            $yIni = round($plotBottom - (($item['tahun_ini'] / $maxLunas) * $plotHeight), 1);
-            $yLalu = round($plotBottom - (($item['tahun_lalu'] / $maxLunas) * $plotHeight), 1);
-            $tahunIniPoints[] = ['x' => $x, 'y' => $yIni, 'val' => $item['tahun_ini'], 'bulan' => $item['bulan']];
-            $tahunLaluPoints[] = ['x' => $x, 'y' => $yLalu, 'val' => $item['tahun_lalu'], 'bulan' => $item['bulan']];
-        }
-        $tahunIniPolyline = implode(' ', array_map(fn ($p) => "{$p['x']},{$p['y']}", $tahunIniPoints));
-        $tahunLaluPolyline = implode(' ', array_map(fn ($p) => "{$p['x']},{$p['y']}", $tahunLaluPoints));
-
-        $laporanPelanggan = [
-            ['idpel' => '221400012345', 'nama' => 'Ahmad Fauzi', 'tarif' => 'R1 / 1.300 VA', 'periode' => 'November 2026', 'tagihan' => 412350, 'status' => 'belum'],
-            ['idpel' => '221400023456', 'nama' => 'Siti Aminah', 'tarif' => 'R1M / 900 VA', 'periode' => 'November 2026', 'tagihan' => 268900, 'status' => 'lunas'],
-            ['idpel' => '221400034567', 'nama' => 'Muhammad Rizky', 'tarif' => 'R2 / 3.500 VA', 'periode' => 'November 2026', 'tagihan' => 745200, 'status' => 'belum'],
-            ['idpel' => '221400045678', 'nama' => 'Norhayati', 'tarif' => 'R1 / 450 VA', 'periode' => 'November 2026', 'tagihan' => 156450, 'status' => 'lunas'],
-            ['idpel' => '221400056789', 'nama' => 'Bambang Setiawan', 'tarif' => 'B1 / 2.200 VA', 'periode' => 'November 2026', 'tagihan' => 1024800, 'status' => 'belum'],
-            ['idpel' => '221400067890', 'nama' => 'Dewi Kartika', 'tarif' => 'R1 / 1.300 VA', 'periode' => 'November 2026', 'tagihan' => 389100, 'status' => 'lunas'],
-            ['idpel' => '221400078901', 'nama' => 'Hendra Wijaya', 'tarif' => 'R1 / 2.200 VA', 'periode' => 'November 2026', 'tagihan' => 534600, 'status' => 'lunas'],
-            ['idpel' => '221400089012', 'nama' => 'Rahmawati', 'tarif' => 'R1M / 900 VA', 'periode' => 'November 2026', 'tagihan' => 218750, 'status' => 'belum'],
-            ['idpel' => '221400090123', 'nama' => 'Fajar Pratama', 'tarif' => 'R1 / 1.300 VA', 'periode' => 'November 2026', 'tagihan' => 342000, 'status' => 'lunas'],
-            ['idpel' => '221400101234', 'nama' => 'Nurul Hidayah', 'tarif' => 'B1 / 4.400 VA', 'periode' => 'November 2026', 'tagihan' => 1250000, 'status' => 'lunas'],
-        ];
-        $sumTagihanLaporan = array_sum(array_column($laporanPelanggan, 'tagihan'));
-        $countLunasLaporan = count(array_filter($laporanPelanggan, fn ($r) => $r['status'] === 'lunas'));
-        $countBelumLaporan = count($laporanPelanggan) - $countLunasLaporan;
     @endphp
 
     <div class="space-y-6">
-        {{-- Header Konten: Judul + Deskripsi Singkat & Filter Periode di Kanan Atas --}}
+        {{-- Header Konten --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
             <div>
                 <h1 class="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-[#111111]">
                     Dashboard
                 </h1>
                 <p class="mt-1 text-[13px] text-[#6B6B6B]">
-                    Ringkasan tagihan listrik dan pengiriman notifikasi pelanggan via WhatsApp.
+                    Ringkasan pelanggan dan nominal tagihan berdasarkan data yang sudah diimpor.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2 self-start sm:self-auto">
-                <label class="relative inline-flex items-center">
-                    <svg class="pointer-events-none absolute left-3.5 size-4 text-[#6B6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
-                        <line x1="16" x2="16" y1="2" y2="6"/>
-                        <line x1="8" x2="8" y1="2" y2="6"/>
-                        <line x1="3" x2="21" y1="10" y2="10"/>
-                    </svg>
-                    <select
-                        aria-label="Filter periode"
-                        class="appearance-none rounded-full border border-[#EAEAEA] bg-white py-2 pl-10 pr-9 text-[13px] font-medium text-[#111111] outline-none transition hover:border-[#D4D4D2] focus:border-[#1A1A1A]"
-                    >
-                        <option value="2026-11" selected>November 2026</option>
-                        <option value="2026-10">Oktober 2026</option>
-                        <option value="2026-09">September 2026</option>
-                        <option value="30d">30 Hari Terakhir</option>
-                    </select>
-                    <svg class="pointer-events-none absolute right-3.5 size-3.5 text-[#6B6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m6 9 6 6 6-6"/>
-                    </svg>
-                </label>
-            </div>
+            <span class="inline-flex items-center rounded-full bg-[#F4F4F3] px-3 py-1.5 text-[12px] font-medium text-[#6B6B6B]">Data Import</span>
         </div>
 
         {{-- Baris Filter Pil (Tab Ringkasan / Laporan + Filter Layanan) --}}
@@ -142,36 +74,6 @@
                 </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5" data-filter-group>
-                <button
-                    type="button"
-                    data-filter-pill
-                    class="rounded-full border border-[#1A1A1A] bg-[#1A1A1A] px-3.5 py-1.5 text-[12px] font-medium text-white transition"
-                >
-                    Semua
-                </button>
-                <button
-                    type="button"
-                    data-filter-pill
-                    class="rounded-full border border-[#EAEAEA] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6B6B6B] transition hover:text-[#111111]"
-                >
-                    Tagihan
-                </button>
-                <button
-                    type="button"
-                    data-filter-pill
-                    class="rounded-full border border-[#EAEAEA] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6B6B6B] transition hover:text-[#111111]"
-                >
-                    Promo
-                </button>
-                <button
-                    type="button"
-                    data-filter-pill
-                    class="rounded-full border border-[#EAEAEA] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6B6B6B] transition hover:text-[#111111]"
-                >
-                    Pemberitahuan
-                </button>
-            </div>
         </div>
 
         {{-- TAB 1: RINGKASAN --}}
@@ -181,7 +83,7 @@
                 @foreach ($statCards as $card)
                     <article class="rounded-[14px] border border-[#EAEAEA] bg-white p-5">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-[13px] font-medium text-[#6B6B6B]">{{ $card['label'] }}</p>
+                            <p class="text-[1`px] font-medium text-[#6B6B6B]">{{ $card['label'] }}</p>
                             <span class="text-[#6B6B6B]">
                                 @if ($card['icon'] === 'users')
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -239,97 +141,24 @@
                 @endforeach
             </section>
 
-            {{-- Grafik Garis: Perbandingan Sudah Lunas dari Bulan ke Bulan --}}
-            <section aria-label="Grafik perbandingan sudah lunas per bulan">
+            {{-- Distribusi Tarif --}}
+            <section aria-label="Distribusi pelanggan berdasarkan tarif">
                 <article class="rounded-[14px] border border-[#EAEAEA] bg-white p-6">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h2 class="text-[15px] font-semibold text-[#111111]">Perbandingan Sudah Lunas per Bulan</h2>
-                            <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Tren tagihan lunas bulanan tahun 2026 dibandingkan tahun 2025</p>
-                        </div>
-
-                        <div class="flex items-center gap-2 text-[12px]">
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#DDF5E6] px-2.5 py-0.5 font-medium text-[#22A95B]">
-                                <span class="size-1.5 rounded-full bg-[#22A95B]"></span>
-                                2026
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F3] px-2.5 py-0.5 font-medium text-[#6B6B6B]">
-                                <span class="size-1.5 rounded-full bg-[#6B6B6B]"></span>
-                                2025
-                            </span>
-                        </div>
+                    <div>
+                        <h2 class="text-[15px] font-semibold text-[#111111]">Pelanggan per Tarif</h2>
+                        <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Jumlah pelanggan untuk tiap tarif pada data import.</p>
                     </div>
 
-                    <div class="mt-5">
-                        <svg viewBox="0 0 760 220" class="h-64 w-full overflow-visible" role="img" aria-label="Grafik garis perbandingan sudah lunas dari bulan ke bulan">
-                            {{-- Grid horizontal & label sumbu Y --}}
-                            @foreach ([10000, 7500, 5000, 2500, 0] as $tick)
-                                @php($yTick = round($plotBottom - (($tick / $maxLunas) * $plotHeight), 1))
-                                <line
-                                    x1="{{ $plotLeft }}"
-                                    y1="{{ $yTick }}"
-                                    x2="{{ $plotRight }}"
-                                    y2="{{ $yTick }}"
-                                    stroke="#EAEAEA"
-                                    stroke-width="1"
-                                    stroke-dasharray="{{ $tick === 0 ? '0' : '3 3' }}"
-                                />
-                                <text
-                                    x="{{ $plotLeft - 10 }}"
-                                    y="{{ $yTick + 3.5 }}"
-                                    text-anchor="end"
-                                    fill="#6B6B6B"
-                                    font-size="11"
-                                    font-family="var(--font-mono)"
-                                >{{ number_format($tick, 0, ',', '.') }}</text>
-                            @endforeach
-
-                            {{-- Garis Tahun Lalu (2025) --}}
-                            <polyline
-                                fill="none"
-                                stroke="#6B6B6B"
-                                stroke-width="1.8"
-                                stroke-dasharray="4 4"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                points="{{ $tahunLaluPolyline }}"
-                            />
-
-                            {{-- Garis Tahun Ini (2026) --}}
-                            <polyline
-                                fill="none"
-                                stroke="#22A95B"
-                                stroke-width="2.4"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                points="{{ $tahunIniPolyline }}"
-                            />
-
-                            {{-- Titik Data Tahun Lalu --}}
-                            @foreach ($tahunLaluPoints as $pt)
-                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="3.5" fill="#FFFFFF" stroke="#6B6B6B" stroke-width="1.8">
-                                    <title>{{ $pt['bulan'] }} 2025: {{ number_format($pt['val'], 0, ',', '.') }} lunas</title>
-                                </circle>
-                            @endforeach
-
-                            {{-- Titik Data Tahun Ini --}}
-                            @foreach ($tahunIniPoints as $pt)
-                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="4.5" fill="#FFFFFF" stroke="#22A95B" stroke-width="2.2">
-                                    <title>{{ $pt['bulan'] }} 2026: {{ number_format($pt['val'], 0, ',', '.') }} lunas</title>
-                                </circle>
-                            @endforeach
-
-                            {{-- Label Sumbu X --}}
-                            @foreach ($tahunIniPoints as $pt)
-                                <text
-                                    x="{{ $pt['x'] }}"
-                                    y="{{ $plotBottom + 20 }}"
-                                    text-anchor="middle"
-                                    fill="#6B6B6B"
-                                    font-size="11.5"
-                                >{{ $pt['bulan'] }}</text>
-                            @endforeach
-                        </svg>
+                    <div class="mt-5 space-y-4">
+                        @forelse ($tarifSummary as $item)
+                            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-[13px]">
+                                <span class="font-medium text-[#111111]">{{ $item->tarif }}</span>
+                                <span class="font-mono tabular-nums text-[#6B6B6B]">{{ number_format($item->jumlah, 0, ',', '.') }}</span>
+                                <progress class="col-span-2 h-2 w-full accent-[#22A95B]" max="{{ max($totalPelanggan, 1) }}" value="{{ $item->jumlah }}" aria-label="{{ $item->tarif }}: {{ $item->jumlah }} pelanggan"></progress>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-[13px] text-[#6B6B6B]">Belum ada data pelanggan untuk diringkas.</p>
+                        @endforelse
                     </div>
                 </article>
             </section>
@@ -337,28 +166,8 @@
 
         {{-- TAB 2: LAPORAN --}}
         <div data-tab-panel="laporan" class="hidden space-y-5">
-            {{-- Filter Periode & Tombol Cetak / Ekspor --}}
+            {{-- Filter Status Pelanggan & Tombol Cetak / Ekspor --}}
             <section class="flex flex-col gap-3 rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
-                <div class="flex flex-wrap items-center gap-2">
-                    <label class="inline-flex items-center gap-2 rounded-full border border-[#EAEAEA] bg-[#F4F4F3] px-3.5 py-1.5 text-[12px] text-[#6B6B6B]">
-                        <span>Periode:</span>
-                        <select class="bg-transparent font-medium text-[#111111] outline-none">
-                            <option value="2026-11" selected>November 2026</option>
-                            <option value="2026-10">Oktober 2026</option>
-                            <option value="2026-09">September 2026</option>
-                        </select>
-                    </label>
-
-                    <label class="inline-flex items-center gap-2 rounded-full border border-[#EAEAEA] bg-[#F4F4F3] px-3.5 py-1.5 text-[12px] text-[#6B6B6B]">
-                        <span>Status:</span>
-                        <select data-laporan-status-filter class="bg-transparent font-medium text-[#111111] outline-none">
-                            <option value="semua" selected>Semua Status</option>
-                            <option value="lunas">Sudah Lunas</option>
-                            <option value="belum">Belum Lunas</option>
-                        </select>
-                    </label>
-                </div>
-
                 <div class="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
@@ -389,62 +198,47 @@
                 </div>
             </section>
 
-            {{-- Tabel Rekap Pelanggan Lunas & Belum Lunas --}}
+            {{-- Tabel Pelanggan dan Nominal Tagihan --}}
             <section class="overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAEAEA] px-6 py-4">
                     <div>
-                        <h2 class="text-[15px] font-semibold text-[#111111]">Laporan Pembayaran Pelanggan</h2>
-                        <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Daftar pelanggan lunas dan belum lunas pada periode November 2026</p>
-                    </div>
-                    <div class="flex items-center gap-2 text-[12px]">
-                        <span class="inline-flex items-center rounded-full bg-[#DDF5E6] px-2.5 py-0.5 font-medium text-[#22A95B]">
-                            {{ $countLunasLaporan }} Lunas
-                        </span>
-                        <span class="inline-flex items-center rounded-full bg-[#FBE3E1] px-2.5 py-0.5 font-medium text-[#D9453D]">
-                            {{ $countBelumLaporan }} Belum Lunas
-                        </span>
+                        <h2 class="text-[15px] font-semibold text-[#111111]">Data Pelanggan Terbaru</h2>
+                        <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Nominal tagihan berasal dari Excel; periode dan status pembayaran tidak tersedia.</p>
                     </div>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table id="tabel-laporan-rekap" class="w-full min-w-[700px] text-left text-[13px]">
+                    <table id="tabel-laporan-rekap" class="w-full min-w-[760px] text-left text-[13px]">
                         <thead class="border-b border-[#EAEAEA] bg-[#F4F4F3]/60 text-[12px] font-medium text-[#6B6B6B]">
                             <tr>
                                 <th class="px-6 py-3.5">IDPEL</th>
                                 <th class="px-4 py-3.5">Nama Pelanggan</th>
                                 <th class="px-4 py-3.5">Tarif / Daya</th>
-                                <th class="px-4 py-3.5">Periode</th>
+                                <th class="px-4 py-3.5">No HP</th>
                                 <th class="px-4 py-3.5 text-right">Total Tagihan</th>
-                                <th class="px-6 py-3.5 text-right">Status Bayar</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EAEAEA]">
-                            @foreach ($laporanPelanggan as $row)
-                                <tr data-laporan-row data-status="{{ $row['status'] }}" class="transition hover:bg-[#F4F4F3]/40">
-                                    <td class="px-6 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row['idpel'] }}</td>
-                                    <td class="px-4 py-3.5 font-medium text-[#111111]">{{ $row['nama'] }}</td>
-                                    <td class="px-4 py-3.5 text-[#6B6B6B]">{{ $row['tarif'] }}</td>
-                                    <td class="px-4 py-3.5 text-[#6B6B6B]">{{ $row['periode'] }}</td>
-                                    <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#111111]">Rp{{ number_format($row['tagihan'], 0, ',', '.') }}</td>
-                                    <td class="px-6 py-3.5 text-right">
-                                        @if ($row['status'] === 'lunas')
-                                            <span class="inline-flex rounded-full bg-[#DDF5E6] px-2.5 py-0.5 text-[11px] font-medium text-[#22A95B]">
-                                                Sudah Lunas
-                                            </span>
-                                        @else
-                                            <span class="inline-flex rounded-full bg-[#FBE3E1] px-2.5 py-0.5 text-[11px] font-medium text-[#D9453D]">
-                                                Belum Lunas
-                                            </span>
-                                        @endif
+                            @forelse ($laporanPelanggan as $row)
+                                <tr class="transition hover:bg-[#F4F4F3]/40">
+                                    <td class="px-6 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->id_pelanggan }}</td>
+                                    <td class="px-4 py-3.5 font-medium text-[#111111]">{{ $row->nama ?: '-' }}</td>
+                                    <td class="px-4 py-3.5 text-[#6B6B6B]">{{ $row->tarif ?: '-' }} / {{ $row->daya ? number_format($row->daya, 0, ',', '.').' VA' : '-' }}</td>
+                                    <td class="px-4 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
+                                    <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#111111]">
+                                        {{ $row->total_tagihan !== null ? 'Rp'.number_format((float) $row->total_tagihan, 0, ',', '.') : '-' }}
                                     </td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-6 py-8 text-center text-[13px] text-[#6B6B6B]">Belum ada data pelanggan yang diimpor.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                         <tfoot class="border-t border-[#EAEAEA] bg-[#F4F4F3]/60 font-semibold text-[#111111]">
                             <tr>
-                                <td class="px-6 py-3.5" colspan="4">Total ({{ count($laporanPelanggan) }} pelanggan)</td>
-                                <td class="px-4 py-3.5 text-right font-mono tabular-nums">Rp{{ number_format($sumTagihanLaporan, 0, ',', '.') }}</td>
-                                <td class="px-6 py-3.5 text-right text-[12px] font-medium text-[#6B6B6B]">{{ $countLunasLaporan }} Lunas · {{ $countBelumLaporan }} Belum</td>
+                                <td class="px-6 py-3.5" colspan="4">Total nominal pada {{ $laporanPelanggan->count() }} baris terbaru</td>
+                                <td class="px-4 py-3.5 text-right font-mono tabular-nums">Rp{{ number_format((float) $laporanPelanggan->sum('total_tagihan'), 0, ',', '.') }}</td>
                             </tr>
                         </tfoot>
                     </table>

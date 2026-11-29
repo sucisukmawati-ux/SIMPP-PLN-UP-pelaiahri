@@ -16,6 +16,37 @@ use Illuminate\View\View;
 
 class PelangganController extends Controller
 {
+    public function display(): View
+    {
+        $pelangganList = Pelanggan::query()
+            ->orderBy('nama')
+            ->get([
+                'idpel',
+                'id_pelanggan',
+                'nama',
+                'alamat',
+                'nomor_kwh',
+                'kddk',
+                'tarif',
+                'daya',
+                'nomor_telepon',
+                'total_tagihan',
+                'latitude',
+                'longitude',
+            ]);
+
+        return view('pelanggan', [
+            'pelangganList' => $pelangganList,
+            'tagihanList' => $pelangganList
+                ->filter(static fn (Pelanggan $pelanggan): bool => $pelanggan->total_tagihan !== null)
+                ->values(),
+            'tarifOptions' => $pelangganList->pluck('tarif')->filter()->unique()->sort()->values(),
+            'nomorTeleponCount' => $pelangganList
+                ->filter(static fn (Pelanggan $pelanggan): bool => filled($pelanggan->nomor_telepon))
+                ->count(),
+        ]);
+    }
+
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -188,6 +219,11 @@ class PelangganController extends Controller
                     'unit' => trim((string) ($row['unit'] ?? '')) ?: '22140',
                     'nomor_telepon' => trim((string) ($row['nomor_telepon'] ?? '')) ?: null,
                     'alamat' => trim((string) ($row['alamat'] ?? '')) ?: null,
+                    'nomor_kwh' => trim((string) ($row['nomor_kwh'] ?? '')) ?: null,
+                    'kddk' => trim((string) ($row['kddk'] ?? '')) ?: null,
+                    'tarif' => trim((string) ($row['tarif'] ?? '')) ?: null,
+                    'daya' => trim((string) ($row['daya'] ?? '')) ?: null,
+                    'total_tagihan' => trim((string) ($row['total_tagihan'] ?? '')) ?: null,
                     'latitude' => trim((string) ($row['latitude'] ?? '')) ?: null,
                     'longitude' => trim((string) ($row['longitude'] ?? '')) ?: null,
                     'status' => mb_strtolower(trim((string) ($row['status'] ?? ''))) ?: 'aktif',
@@ -225,6 +261,11 @@ class PelangganController extends Controller
                 'unit' => ['required', 'string', 'max:32'],
                 'nomor_telepon' => ['nullable', 'string', 'max:32'],
                 'alamat' => ['nullable', 'string', 'max:2000'],
+                'nomor_kwh' => ['nullable', 'string', 'max:32'],
+                'kddk' => ['nullable', 'string', 'max:32'],
+                'tarif' => ['nullable', 'string', 'max:32'],
+                'daya' => ['nullable', 'integer', 'min:0'],
+                'total_tagihan' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
                 'latitude' => ['nullable', 'numeric', 'between:-90,90'],
                 'longitude' => ['nullable', 'numeric', 'between:-180,180'],
                 'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
@@ -256,6 +297,11 @@ class PelangganController extends Controller
             'unit' => ['required', 'string', 'max:32'],
             'nomor_telepon' => ['nullable', 'string', 'max:32'],
             'alamat' => ['nullable', 'string', 'max:2000'],
+            'nomor_kwh' => ['nullable', 'string', 'max:32'],
+            'kddk' => ['nullable', 'string', 'max:32'],
+            'tarif' => ['nullable', 'string', 'max:32'],
+            'daya' => ['nullable', 'integer', 'min:0'],
+            'total_tagihan' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'status' => ['required', Rule::in(['aktif', 'nonaktif'])],

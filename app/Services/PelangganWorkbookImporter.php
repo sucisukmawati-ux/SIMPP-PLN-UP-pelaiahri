@@ -31,7 +31,7 @@ class PelangganWorkbookImporter
         $workbook = $this->loadXml($this->readArchiveFile($archive, 'xl/workbook.xml'));
         $relationships = $this->loadXml($this->readArchiveFile($archive, 'xl/_rels/workbook.xml.rels'));
         $sharedStrings = $this->readSharedStrings($archive);
-        $worksheetPath = $this->firstWorksheetPath($workbook, $relationships);
+        $worksheetPath = $this->preferredWorksheetPath($workbook, $relationships);
         $worksheet = $this->loadXml($this->readArchiveFile($archive, $worksheetPath));
         $sheetData = $worksheet->children(self::MAIN_NAMESPACE)->sheetData;
 
@@ -54,12 +54,16 @@ class PelangganWorkbookImporter
             $headerIndexes[mb_strtoupper(trim($header))] = $index;
         }
 
-        foreach (['PETUGAS', 'IDPEL', 'NOMOR HP', 'X', 'Y'] as $requiredHeader) {
-            if (! array_key_exists($requiredHeader, $headerIndexes)) {
-                throw ValidationException::withMessages([
-                    'file' => 'Header Excel wajib memiliki kolom PETUGAS, IDPEL, NOMOR HP, X, dan Y.',
-                ]);
-            }
+        $latitudeHeader = $headerIndexes['KOORDINAT_X'] ?? $headerIndexes['X'] ?? null;
+        $longitudeHeader = $headerIndexes['KOORDINAT_Y'] ?? $headerIndexes['Y'] ?? null;
+        $hasPhoneHeader = isset($headerIndexes['NO_HP'])
+            || isset($headerIndexes['NO_TLP'])
+            || isset($headerIndexes['NOMOR HP']);
+
+        if (! isset($headerIndexes['IDPEL']) || ! $hasPhoneHeader || $latitudeHeader === null || $longitudeHeader === null) {
+            throw ValidationException::withMessages([
+                'file' => 'Header Excel wajib memiliki IDPEL, salah satu kolom NO_HP/NO_TLP/NOMOR HP, serta KOORDINAT_X dan KOORDINAT_Y (atau X dan Y).',
+            ]);
         }
 
         $records = [];
@@ -89,13 +93,18 @@ class PelangganWorkbookImporter
 
             $records[] = [
                 'id_pelanggan' => $customerId,
-                'nama' => null,
-                'petugas' => trim($this->valueAt($values, $headerIndexes['PETUGAS'])) ?: null,
+                'nama' => $this->columnValue($values, $headerIndexes, 'NAMA') ?: null,
+                'petugas' => $this->columnValue($values, $headerIndexes, 'PETUGAS') ?: null,
                 'unit' => '22140',
-                'nomor_telepon' => trim($this->valueAt($values, $headerIndexes['NOMOR HP'])) ?: null,
-                'alamat' => null,
+                'nomor_telepon' => $this->firstNonEmptyColumn($values, $headerIndexes, ['NO_HP', 'NO_TLP', 'NOMOR HP']) ?: null,
+                'alamat' => $this->columnValue($values, $headerIndexes, 'ALAMAT') ?: null,
+                'nomor_kwh' => $this->firstNonEmptyColumn($values, $headerIndexes, ['NOMORKWH', 'NOMOR KWH']) ?: null,
+                'kddk' => $this->columnValue($values, $headerIndexes, 'KDDK') ?: null,
+                'tarif' => $this->columnValue($values, $headerIndexes, 'TARIF') ?: null,
+                'daya' => $this->columnValue($values, $headerIndexes, 'DAYA') ?: null,
+                'total_tagihan' => $this->firstNonEmptyColumn($values, $headerIndexes, ['TOTAL TAGIHAN', 'TOTAL_TAGIHAN']) ?: null,
                 'latitude' => $this->normalizeCoordinate(
-                    $this->valueAt($values, $headerIndexes['X']),
+                    $this->valueAt($values, $latitudeHeader),
                     1,
                     -90,
                     90,
@@ -103,7 +112,7 @@ class PelangganWorkbookImporter
                     $rowNumber,
                 ),
                 'longitude' => $this->normalizeCoordinate(
-                    $this->valueAt($values, $headerIndexes['Y']),
+                    $this->valueAt($values, $longitudeHeader),
                     3,
                     -180,
                     180,
@@ -142,7 +151,7 @@ class PelangganWorkbookImporter
         return $strings;
     }
 
-    private function firstWorksheetPath(SimpleXMLElement $workbook, SimpleXMLElement $relationships): string
+    private function preferredWorksheetPath(SimpleXMLElement $workbook, SimpleXMLElement $relationships): string
     {
         $sheets = $workbook->children(self::MAIN_NAMESPACE)->sheets->children(self::MAIN_NAMESPACE)->sheet;
 
@@ -150,7 +159,16 @@ class PelangganWorkbookImporter
             $this->invalidWorkbook('File Excel tidak memiliki lembar kerja yang dapat dibaca.');
         }
 
-        $relationshipId = (string) $sheets[0]->attributes(self::OFFICE_RELATIONSHIP_NAMESPACE)->id;
+        $selectedSheet = $sheets[0];
+
+        foreach ($sheets as $sheet) {
+            if (mb_strtolower(trim((string) $sheet->attributes()['name'])) === 'sheet2') {
+                $selectedSheet = $sheet;
+                break;
+            }
+        }
+
+        $relationshipId = (string) $selectedSheet->attributes(self::OFFICE_RELATIONSHIP_NAMESPACE)->id;
 
         foreach ($relationships->children(self::PACKAGE_RELATIONSHIP_NAMESPACE)->Relationship as $relationship) {
             $attributes = $relationship->attributes();
@@ -287,6 +305,35 @@ class PelangganWorkbookImporter
     private function valueAt(array $values, int $index): string
     {
         return $values[$index] ?? '';
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     * @param  array<string, int>  $headerIndexes
+     */
+    private function columnValue(array $values, array $headerIndexes, string $header): string
+    {
+        return isset($headerIndexes[$header])
+            ? trim($this->valueAt($values, $headerIndexes[$header]))
+            : '';
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     * @param  array<string, int>  $headerIndexes
+     * @param  array<int, string>  $headers
+     */
+    private function firstNonEmptyColumn(array $values, array $headerIndexes, array $headers): string
+    {
+        foreach ($headers as $header) {
+            $value = $this->columnValue($values, $headerIndexes, $header);
+
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return '';
     }
 
     private function readArchiveFile(PharData $archive, string $path): string

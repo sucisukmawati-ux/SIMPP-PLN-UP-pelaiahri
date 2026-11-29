@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('login');
@@ -36,13 +38,20 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:verification-notification')
         ->name('verification.send');
 
-    Route::view('/dashboard', 'dashboard')
+    Route::get('/dashboard', DashboardController::class)
         ->middleware('verified')
         ->name('dashboard');
 
-    Route::view('/pelanggan', 'pelanggan')
+    Route::get('/pelanggan', [PelangganController::class, 'display'])
         ->middleware('verified')
         ->name('pelanggan.index');
+
+    Route::get('/pelanggan/import', [PelangganController::class, 'importForm'])
+        ->middleware('verified')
+        ->name('pelanggan.import.form');
+    Route::post('/pelanggan/import', [PelangganController::class, 'import'])
+        ->middleware('verified')
+        ->name('pelanggan.import');
 
     Route::view('/laporan', 'laporan')
         ->middleware('verified')

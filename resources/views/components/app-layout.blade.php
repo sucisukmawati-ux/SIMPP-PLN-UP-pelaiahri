@@ -37,7 +37,7 @@
 
         {{-- Konten Utama --}}
         <main data-main-content class="min-h-screen transition-[padding] duration-200 lg:pl-[248px] print:min-h-0 print:pl-0">
-            <div class="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
+            <div class="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0 mt-5">
                 {{ $slot }}
             </div>
         </main>
