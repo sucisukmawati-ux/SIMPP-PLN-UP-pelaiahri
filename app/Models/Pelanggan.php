@@ -31,6 +31,7 @@ class Pelanggan extends Model
         'tarif',
         'daya',
         'total_tagihan',
+        'status_pembayaran',
         'latitude',
         'longitude',
         'status',

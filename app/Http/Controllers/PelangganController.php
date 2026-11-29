@@ -16,6 +16,13 @@ use Illuminate\View\View;
 
 class PelangganController extends Controller
 {
+    private const PAYMENT_STATUSES = [
+        'Belum Bayar',
+        'Belum Lunas',
+        'Janji Bayar',
+        'Sudah Lunas',
+    ];
+
     public function display(): View
     {
         $pelangganList = Pelanggan::query()
@@ -31,6 +38,7 @@ class PelangganController extends Controller
                 'daya',
                 'nomor_telepon',
                 'total_tagihan',
+                'status_pembayaran',
                 'latitude',
                 'longitude',
             ]);
@@ -41,6 +49,7 @@ class PelangganController extends Controller
                 ->filter(static fn (Pelanggan $pelanggan): bool => $pelanggan->total_tagihan !== null)
                 ->values(),
             'tarifOptions' => $pelangganList->pluck('tarif')->filter()->unique()->sort()->values(),
+            'paymentStatusOptions' => self::PAYMENT_STATUSES,
             'nomorTeleponCount' => $pelangganList
                 ->filter(static fn (Pelanggan $pelanggan): bool => filled($pelanggan->nomor_telepon))
                 ->count(),
@@ -116,6 +125,21 @@ class PelangganController extends Controller
 
         return redirect()->route('pelanggan.show', $pelanggan)
             ->with('status', 'Data pelanggan berhasil diperbarui.');
+    }
+
+    public function updatePaymentStatus(Request $request, Pelanggan $pelanggan): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status_pembayaran' => ['required', Rule::in(self::PAYMENT_STATUSES)],
+        ], [
+            'status_pembayaran.required' => 'Status pembayaran wajib dipilih.',
+            'status_pembayaran.in' => 'Status pembayaran tidak valid.',
+        ]);
+
+        $pelanggan->update($validated);
+
+        return redirect()->route('pelanggan.index')
+            ->with('status', 'Status pembayaran berhasil diperbarui.');
     }
 
     public function destroy(Pelanggan $pelanggan): RedirectResponse

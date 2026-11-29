@@ -12,6 +12,18 @@
             </div>
         </div>
 
+        @if (session('status'))
+            <div role="status" class="rounded-[10px] border border-[#B7E4C7] bg-[#DDF5E6] px-4 py-3 text-[13px] text-[#176B37]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if ($errors->has('status_pembayaran'))
+            <div role="alert" class="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+                {{ $errors->first('status_pembayaran') }}
+            </div>
+        @endif
+
         {{-- Baris Tab Pil --}}
         <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Tampilan Pelanggan">
@@ -125,6 +137,8 @@
                                     data-daya="{{ $row->daya ?? '' }}"
                                     data-hp="{{ $row->nomor_telepon ?? '' }}"
                                     data-total="{{ $row->total_tagihan ?? '' }}"
+                                    data-status-pembayaran="{{ $row->status_pembayaran }}"
+                                    data-status-url="{{ route('pelanggan.payment-status', $row) }}"
                                     data-lat="{{ $row->latitude ?? '' }}"
                                     data-lng="{{ $row->longitude ?? '' }}"
                                     class="transition hover:bg-[#F4F4F3]/40"
@@ -199,6 +213,8 @@
                                     data-daya="{{ $row->daya ?? '' }}"
                                     data-hp="{{ $row->nomor_telepon ?? '' }}"
                                     data-total="{{ $row->total_tagihan }}"
+                                    data-status-pembayaran="{{ $row->status_pembayaran }}"
+                                    data-status-url="{{ route('pelanggan.payment-status', $row) }}"
                                     data-lat="{{ $row->latitude ?? '' }}"
                                     data-lng="{{ $row->longitude ?? '' }}"
                                     class="transition hover:bg-[#F4F4F3]/40"
@@ -238,8 +254,8 @@
             <div class="absolute inset-0 bg-[#111111]/25 backdrop-blur-[2px]" data-detail-close aria-hidden="true"></div>
 
             <div class="relative flex min-h-full items-center justify-center p-4">
-                <div class="w-full max-w-2xl overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
-                    <div class="flex items-start justify-between gap-3 border-b border-[#EAEAEA] px-6 py-4">
+                <div class="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
+                    <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#EAEAEA] px-4 py-3 sm:px-6 sm:py-4">
                         <div>
                             <h2 id="detail-pelanggan-title" class="text-[15px] font-semibold text-[#111111]">Detail Pelanggan</h2>
                             <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Informasi pelanggan dan nilai tagihan dari file import.</p>
@@ -256,7 +272,7 @@
                         </button>
                     </div>
 
-                    <div class="px-6 py-5">
+                    <div class="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
                         <div class="flex items-center gap-3">
                             <span data-detail-initial class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F4F4F3] text-[15px] font-semibold text-[#111111]">A</span>
                             <div class="min-w-0">
@@ -326,9 +342,37 @@
                                 <p data-detail-total class="mt-1 font-mono text-[20px] font-semibold tabular-nums text-[#111111]">-</p>
                             </div>
                         </div>
+
+                        <form data-payment-status-form method="POST" class="mt-4 rounded-[10px] border border-[#EAEAEA] p-4">
+                            @csrf
+                            <div class="grid gap-2">
+                                <label for="detail-payment-status" class="text-[11px] font-medium uppercase tracking-wide text-[#6B6B6B]">
+                                    Status Pembayaran
+                                </label>
+                                <div class="flex flex-col gap-3 sm:flex-row">
+                                    <select
+                                        id="detail-payment-status"
+                                        data-detail-status
+                                        name="status_pembayaran"
+                                        required
+                                        class="min-w-0 flex-1 rounded-lg border border-[#EAEAEA] bg-white px-3 py-2.5 text-[13px] text-[#111111] outline-none focus:border-[#1A1A1A]"
+                                    >
+                                        @foreach ($paymentStatusOptions as $paymentStatus)
+                                            <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button
+                                        type="submit"
+                                        class="rounded-full bg-[#1A1A1A] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#111111]"
+                                    >
+                                        Simpan Status
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 border-t border-[#EAEAEA] px-6 py-4">
+                    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EAEAEA] px-4 py-3 sm:px-6 sm:py-4">
                         <button
                             type="button"
                             data-detail-close

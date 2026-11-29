@@ -45,6 +45,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/pelanggan', [PelangganController::class, 'display'])
         ->middleware('verified')
         ->name('pelanggan.index');
+    Route::post('/pelanggan/{pelanggan}/status-pembayaran', [PelangganController::class, 'updatePaymentStatus'])
+        ->middleware('verified')
+        ->name('pelanggan.payment-status');
 
     Route::get('/pelanggan/import', [PelangganController::class, 'importForm'])
         ->middleware('verified')

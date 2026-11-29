@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Pelanggan;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PelangganPaymentStatusTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_customer_can_update_payment_status_from_the_detail_modal(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->post(route('pelanggan.payment-status', $pelanggan), [
+                'status_pembayaran' => 'Janji Bayar',
+            ]);
+
+        $response->assertRedirect(route('pelanggan.index'))
+            ->assertSessionHas('status', 'Status pembayaran berhasil diperbarui.');
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'status_pembayaran' => 'Janji Bayar',
+        ]);
+    }
+
+    public function test_customer_detail_contains_the_payment_status_choices(): void
+    {
+        $pelanggan = Pelanggan::factory()->create([
+            'status_pembayaran' => 'Sudah Lunas',
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('pelanggan.index'))
+            ->assertOk()
+            ->assertSee('data-payment-status-form', false)
+            ->assertSee('data-status-url="'.route('pelanggan.payment-status', $pelanggan).'"', false)
+            ->assertSee('<option value="Belum Bayar">Belum Bayar</option>', false)
+            ->assertSee('<option value="Belum Lunas">Belum Lunas</option>', false)
+            ->assertSee('<option value="Janji Bayar">Janji Bayar</option>', false)
+            ->assertSee('<option value="Sudah Lunas">Sudah Lunas</option>', false)
+            ->assertSee('data-status-pembayaran="Sudah Lunas"', false);
+    }
+
+    public function test_invalid_payment_status_is_rejected_without_changing_the_customer(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('pelanggan.payment-status', $pelanggan), [
+                'status_pembayaran' => 'Tidak Dikenal',
+            ])
+            ->assertSessionHasErrors([
+                'status_pembayaran' => 'Status pembayaran tidak valid.',
+            ]);
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'status_pembayaran' => 'Belum Bayar',
+        ]);
+    }
+
+    public function test_payment_status_update_requires_authentication(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+
+        $this->post(route('pelanggan.payment-status', $pelanggan), [
+            'status_pembayaran' => 'Sudah Lunas',
+        ])->assertRedirect(route('login'));
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'status_pembayaran' => 'Belum Bayar',
+        ]);
+    }
+}

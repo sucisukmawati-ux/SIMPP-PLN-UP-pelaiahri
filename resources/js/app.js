@@ -162,6 +162,15 @@ function openDetail(trigger) {
     setText('[data-detail-total]', data.total === '' ? '-' : formatRupiah(data.total));
     setText('[data-detail-initial]', (data.nama || 'A').charAt(0).toUpperCase());
 
+    const statusForm = modal.querySelector('[data-payment-status-form]');
+    const statusSelect = modal.querySelector('[data-detail-status]');
+    if (statusForm && data.statusUrl) {
+        statusForm.action = data.statusUrl;
+    }
+    if (statusSelect) {
+        statusSelect.value = data.statusPembayaran || 'Belum Bayar';
+    }
+
     updateDetailMap(modal, data.lat, data.lng);
 
     modal.classList.remove('hidden');
