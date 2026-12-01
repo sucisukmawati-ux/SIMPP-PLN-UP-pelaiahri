@@ -12,7 +12,7 @@
         <x-sidebar :active="$active" />
 
         {{-- Topbar khusus mobile --}}
-        <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#EAEAEA] bg-white px-4 lg:hidden print:hidden">
+        <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#EAEAEA] bg-white px-6 lg:hidden print:hidden">
             <div class="flex items-center gap-3">
                 <button
                     type="button"
@@ -32,8 +32,8 @@
         </header>
 
         {{-- Konten Utama --}}
-        <main data-main-content class="min-h-screen transition-[padding] duration-200 lg:pl-[248px] print:min-h-0 print:pl-0">
-            <div class="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0 mt-5">
+        <main data-main-content class="min-h-screen transition-[padding] duration-200 lg:pl-[245px] pr-[13px] print:min-h-0 print:pl-0">
+            <div class="mx-auto max-w-[1350px] px-4 py-5 bg-white  sm:px-8 border border-[#EAEAEA] lg:px-4 lg:py-6 rounded-xl print:max-w-none print:p-0 mt-5">
                 {{ $slot }}
             </div>
         </main>

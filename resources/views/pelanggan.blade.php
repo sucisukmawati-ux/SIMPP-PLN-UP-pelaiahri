@@ -7,7 +7,7 @@
                     Pelanggan
                 </h1>
                 <p class="mt-1 text-[13px] text-[#6B6B6B]">
-                    Data pelanggan, tarif, daya, dan nilai tagihan yang tersedia dari file import.
+                    Data pelanggan, tarif, daya, dan nilai tagihan.
                 </p>
             </div>
         </div>
@@ -41,20 +41,10 @@
                     role="tab"
                     aria-selected="false"
                     data-tab-target="tagihan"
-                    class="rounded-full border border-[#EAEAEA] bg-white px-4 py-1.5 text-[13px] font-medium text-[#6B6B6B] transition hover:text-[#111111]"
+                    class="rounded-full border border-[#EAEAEA] bg-white px-4 py-1.5 text-[13px] font-medium text-[#6B6B6B] transition"
                 >
                     Tagihan
                 </button>
-            </div>
-
-            <div class="flex items-center gap-2 text-[12px]">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F3] px-3 py-1 font-medium text-[#6B6B6B]">
-                    <span class="size-1.5 rounded-full bg-[#111111]"></span>
-                    {{ count($pelangganList) }} Pelanggan
-                </span>
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#DDF5E6] px-3 py-1 font-medium text-[#22A95B]">
-                    {{ $nomorTeleponCount }} Nomor HP
-                </span>
             </div>
         </div>
 
@@ -143,7 +133,7 @@
                                     data-lng="{{ $row->longitude ?? '' }}"
                                     class="transition hover:bg-[#F4F4F3]/40"
                                 >
-                                    <td class="px-6 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->id_pelanggan }}</td>
+                                    <td class="px-6 py-3.5 font-medium tabular-nums text-[#111111]">{{ $row->id_pelanggan }}</td>
                                     <td class="px-4 py-3.5 font-medium text-[#111111]">
                                         <button type="button" data-detail-open class="text-left transition hover:text-[#22A95B] hover:underline">
                                             {{ $row->nama ?: '-' }}
@@ -151,9 +141,9 @@
                                     </td>
                                     <td class="max-w-[240px] truncate px-4 py-3.5 text-[#6B6B6B]">{{ $row->alamat ?: '-' }}</td>
                                     <td class="px-4 py-3.5 text-[#111111]">{{ $row->tarif ?: '-' }}</td>
-                                    <td class="px-4 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->daya ? number_format($row->daya, 0, ',', '.').' VA' : '-' }}</td>
-                                    <td class="px-4 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
-                                    <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#111111]">
+                                    <td class="px-4 py-3.5 font-medium tabular-nums text-[#111111]">{{ $row->daya ? number_format($row->daya, 0, ',', '.').' VA' : '-' }}</td>
+                                    <td class="px-4 py-3.5 font-medium tabular-nums text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
+                                    <td class="px-4 py-3.5 text-right font-medium tabular-nums text-[#111111]">
                                         {{ $row->total_tagihan !== null ? 'Rp'.number_format((float) $row->total_tagihan, 0, ',', '.') : '-' }}
                                     </td>
                                     <td class="px-6 py-3.5 text-right">
@@ -183,20 +173,22 @@
         {{-- TAB 2: TAGIHAN --}}
         <div data-tab-panel="tagihan" class="hidden space-y-4">
             <section class="flex flex-col gap-3 rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-[13px] text-[#6B6B6B]">Nominal tagihan dari file import. Gunakan status pembayaran untuk menyaring pelanggan.</p>
                 <div class="flex flex-wrap items-center gap-3">
-                    <label for="tagihan-status-filter" class="text-[12px] font-medium text-[#6B6B6B]">Status</label>
-                    <select
-                        id="tagihan-status-filter"
-                        data-tagihan-status
-                        class="rounded-full border border-[#EAEAEA] bg-white px-3 py-2 text-[12px] font-medium text-[#111111] outline-none transition focus:border-[#1A1A1A]"
-                    >
-                        <option value="semua">Semua Status</option>
-                        @foreach ($paymentStatusOptions as $paymentStatus)
-                            <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
-                        @endforeach
-                    </select>
-                    <span data-tagihan-visible-count class="inline-flex items-center rounded-full bg-[#DDF5E6] px-3 py-1 text-[12px] font-medium text-[#22A95B]">{{ $tagihanList->count() }} pelanggan ditampilkan</span>
+                    <label for="tagihan-status-filter" class="relative inline-flex items-center">
+                            <select
+                                id="tagihan-status-filter"
+                                data-tagihan-status
+                                class="appearance-none rounded-full border border-[#EAEAEA] bg-white py-2 pl-4 pr-9 text-[13px] font-medium text-[#111111] outline-none transition hover:border-[#D4D4D2] focus:border-[#1A1A1A]"
+                            >
+                                <option value="semua">Semua Status</option>
+                                @foreach ($paymentStatusOptions as $paymentStatus)
+                                    <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
+                                @endforeach
+                            </select>
+                            <svg class="pointer-events-none absolute right-3.5 size-3.5 text-[#6B6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                        </label>
                 </div>
             </section>
 
@@ -233,10 +225,10 @@
                                     data-lng="{{ $row->longitude ?? '' }}"
                                     class="transition hover:bg-[#F4F4F3]/40"
                                 >
-                                    <td class="px-6 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->id_pelanggan }}</td>
+                                    <td class="px-6 py-3.5 font-medium text-[#111111]">{{ $row->id_pelanggan }}</td>
                                     <td class="px-4 py-3.5 font-medium text-[#111111]">{{ $row->nama ?: '-' }}</td>
                                     <td class="px-4 py-3.5 text-[#6B6B6B]">{{ $row->tarif ?: '-' }} / {{ $row->daya ? number_format($row->daya, 0, ',', '.').' VA' : '-' }}</td>
-                                    <td class="px-4 py-3.5 font-mono tabular-nums text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
+                                    <td class="px-4 py-3.5 font-medium text-[#111111]">{{ $row->nomor_telepon ?: '-' }}</td>
                                     <td class="px-4 py-3.5">
                                         <span data-tagihan-status-label @class([
                                             'inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium',
@@ -297,27 +289,29 @@
                     </div>
 
                     <div class="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
-                        <div class="flex items-center gap-3">
-                            <span data-detail-initial class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F4F4F3] text-[15px] font-semibold text-[#111111]">A</span>
-                            <div class="min-w-0">
+                        <div class="grid items-center gap-3">
+                            <div class="item-center mx-auto justify-center">
                                 <p data-detail-nama class="truncate text-[15px] font-semibold text-[#111111]">-</p>
-                                <p data-detail-idpel class="truncate font-mono text-[12px] tabular-nums text-[#6B6B6B]">-</p>
                             </div>
                         </div>
 
                         <div class="mt-5 grid gap-5 sm:grid-cols-2">
                             <dl class="grid content-start gap-y-3 text-[13px]">
                                 <div>
+                                    <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">IDPEL</dt>
+                                    <dd data-detail-idpel class="mt-0.3 text-[#111111] text-[13px]">-</dd>
+                                </div>
+                                <div>
                                     <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">Alamat</dt>
                                     <dd data-detail-alamat class="mt-0.5 text-[#111111]">-</dd>
                                 </div>
                                 <div>
                                     <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">NOMORKWH</dt>
-                                    <dd data-detail-nomor-kwh class="mt-0.5 font-mono tabular-nums text-[#111111]">-</dd>
+                                    <dd data-detail-nomor-kwh class="mt-0.5 font-medium tabular-nums text-[#111111]">-</dd>
                                 </div>
                                 <div>
                                     <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">KDDK</dt>
-                                    <dd data-detail-kddk class="mt-0.5 font-mono text-[#111111]">-</dd>
+                                    <dd data-detail-kddk class="mt-0.5 font-medium text-[#111111]">-</dd>
                                 </div>
                                 <div>
                                     <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">Tarif / Daya</dt>
@@ -325,20 +319,20 @@
                                 </div>
                                 <div>
                                     <dt class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">No HP</dt>
-                                    <dd data-detail-hp class="mt-0.5 font-mono tabular-nums text-[#111111]">-</dd>
+                                    <dd data-detail-hp class="mt-0.5 font-medium tabular-nums text-[#111111]">-</dd>
                                 </div>
                             </dl>
 
                             <div>
                                 <div class="flex items-center justify-between gap-3">
                                     <p class="text-[11px] uppercase tracking-wide text-[#6B6B6B]">Lokasi Pelanggan</p>
-                                    <p data-detail-coords class="font-mono text-[11px] tabular-nums text-[#6B6B6B]">-</p>
+                                    <p data-detail-coords class="font-medium text-[11px] tabular-nums text-[#6B6B6B]">-</p>
                                 </div>
                                 <div class="mt-2 overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#F4F4F3]">
                                     <iframe
                                         data-detail-map
                                         title="Peta lokasi pelanggan"
-                                        class="h-40 w-full border-0"
+                                        class="h-70 w-full border-0"
                                         loading="lazy"
                                         referrerpolicy="no-referrer-when-downgrade"
                                     ></iframe>
@@ -373,21 +367,35 @@
                                 <label for="detail-payment-status" class="text-[11px] font-medium uppercase tracking-wide text-[#6B6B6B]">
                                     Status Pembayaran
                                 </label>
-                                <div class="flex flex-col gap-3 sm:flex-row">
-                                    <select
-                                        id="detail-payment-status"
-                                        data-detail-status
-                                        name="status_pembayaran"
-                                        required
-                                        class="min-w-0 flex-1 rounded-lg border border-[#EAEAEA] bg-white px-3 py-2.5 text-[13px] text-[#111111] outline-none focus:border-[#1A1A1A]"
-                                    >
-                                        @foreach ($paymentStatusOptions as $paymentStatus)
-                                            <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
-                                        @endforeach
-                                    </select>
+                                <div class="flex items-center gap-3">
+                                    <div class="relative min-w-0 flex-1">
+                                        <select
+                                            id="detail-payment-status"
+                                            data-detail-status
+                                            name="status_pembayaran"
+                                            required
+                                            class="h-10 w-full appearance-none rounded-[13px] border border-[#EAEAEA] bg-white pl-4 pr-10 text-[13px] font-medium text-[#111111] outline-none transition hover:border-[#D4D4D2] focus:border-[#1A1A1A]"
+                                        >
+                                            @foreach ($paymentStatusOptions as $paymentStatus)
+                                                <option value="{{ $paymentStatus }}">{{ $paymentStatus }}</option>
+                                            @endforeach
+                                        </select>
+                                        <svg
+                                            class="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-[#6B6B6B]"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.75"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="m7 10 5 5 5-5"/>
+                                        </svg>
+                                    </div>
                                     <button
                                         type="submit"
-                                        class="rounded-full bg-[#1A1A1A] px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#111111]"
+                                        class="h-10 shrink-0 whitespace-nowrap rounded-[13px] bg-[#1A1A1A] px-4 text-[13px] font-medium text-white transition hover:bg-[#111111]"
                                     >
                                         Simpan Status
                                     </button>

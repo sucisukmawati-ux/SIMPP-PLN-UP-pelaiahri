@@ -10,6 +10,18 @@
 }
 
 @layer base {
+    html,
+    body,
+    * {
+        scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+        display: none;
+    }
+
     body {
         background-color: #F4F4F3;
         color: #111111;

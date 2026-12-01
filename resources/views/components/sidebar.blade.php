@@ -32,7 +32,7 @@
 <aside
     data-mobile-sidebar
     data-sidebar
-    class="fixed inset-y-3 left-3 z-50 flex w-[220px] -translate-x-[calc(100%+1.5rem)] flex-col rounded-[14px] border border-[#EAEAEA] bg-white transition-all duration-200 lg:inset-y-4 lg:left-4 lg:translate-x-0 print:hidden"
+    class="fixed inset-y-3 left-3 z-50 flex w-[219px] -translate-x-[calc(100%+1.5rem)] flex-col rounded-[14px] border border-[#EAEAEA] bg-white transition-all duration-200 lg:inset-y-4 lg:left-4 lg:translate-x-0 print:hidden"
 >
     {{-- Header: Nama Sistem & Tombol Ciutkan --}}
     <div class="flex h-16 items-center justify-between border-b border-[#EAEAEA] px-4">
