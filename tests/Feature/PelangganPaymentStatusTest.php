@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pelanggan;
+use App\Models\PaymentStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,6 +15,7 @@ class PelangganPaymentStatusTest extends TestCase
     public function test_customer_can_update_payment_status_from_the_detail_modal(): void
     {
         $pelanggan = Pelanggan::factory()->create();
+        PaymentStatus::create(['name' => 'Janji Bayar']);
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
@@ -47,10 +49,29 @@ class PelangganPaymentStatusTest extends TestCase
             ->assertSee('data-status-url="'.route('pelanggan.payment-status', $pelanggan).'"', false)
             ->assertSee('<option value="Belum Bayar">Belum Bayar</option>', false)
             ->assertSee('<option value="Belum Lunas">Belum Lunas</option>', false)
-            ->assertSee('<option value="Janji Bayar">Janji Bayar</option>', false)
             ->assertSee('<option value="Sudah Lunas">Sudah Lunas</option>', false)
             ->assertSee('data-payment-status-toast', false)
             ->assertSee('data-status-pembayaran="Sudah Lunas"', false);
+    }
+
+    public function test_settings_status_tab_renders_customer_action_routes(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+        $paymentStatus = PaymentStatus::query()->where('name', 'Belum Bayar')->firstOrFail();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('pengaturan.index', ['tab' => 'status']))
+            ->assertOk()
+            ->assertSee(route('pelanggan.payment-status', $pelanggan), false)
+            ->assertSee(route('pelanggan.destroy', $pelanggan), false)
+            ->assertSee(route('payment-statuses.store'), false)
+            ->assertSee(route('payment-statuses.destroy', $paymentStatus), false)
+            ->assertSee('>Belum Bayar</option>', false)
+            ->assertSee('>Belum Lunas</option>', false)
+            ->assertSee('>Sudah Lunas</option>', false)
+            ->assertSee('Tambah status pembayaran')
+            ->assertSee('Edit Status')
+            ->assertSee('Hapus');
     }
 
     public function test_customer_can_save_payment_status_without_leaving_the_detail_page(): void

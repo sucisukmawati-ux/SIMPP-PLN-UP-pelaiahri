@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
+use App\Models\PaymentStatus;
 use App\Services\PelangganWorkbookImporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -17,13 +18,6 @@ use Illuminate\View\View;
 
 class PelangganController extends Controller
 {
-    private const PAYMENT_STATUSES = [
-        'Belum Bayar',
-        'Belum Lunas',
-        'Janji Bayar',
-        'Sudah Lunas',
-    ];
-
     public function display(): View
     {
         $pelangganList = Pelanggan::query()
@@ -50,10 +44,32 @@ class PelangganController extends Controller
                 ->filter(static fn (Pelanggan $pelanggan): bool => $pelanggan->total_tagihan !== null)
                 ->values(),
             'tarifOptions' => $pelangganList->pluck('tarif')->filter()->unique()->sort()->values(),
-            'paymentStatusOptions' => self::PAYMENT_STATUSES,
+            'paymentStatusOptions' => PaymentStatus::query()->orderBy('id')->pluck('name'),
             'nomorTeleponCount' => $pelangganList
                 ->filter(static fn (Pelanggan $pelanggan): bool => filled($pelanggan->nomor_telepon))
                 ->count(),
+        ]);
+    }
+
+    public function settings(): View
+    {
+        $paymentStatuses = PaymentStatus::query()
+            ->withCount('pelanggans')
+            ->orderBy('id')
+            ->get();
+
+        return view('pengaturan', [
+            'pelangganList' => Pelanggan::query()
+                ->orderBy('nama')
+                ->get([
+                    'idpel',
+                    'id_pelanggan',
+                    'nama',
+                    'alamat',
+                    'status_pembayaran',
+                ]),
+            'paymentStatuses' => $paymentStatuses,
+            'paymentStatusOptions' => $paymentStatuses->pluck('name'),
         ]);
     }
 
@@ -131,10 +147,10 @@ class PelangganController extends Controller
     public function updatePaymentStatus(Request $request, Pelanggan $pelanggan): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'status_pembayaran' => ['required', Rule::in(self::PAYMENT_STATUSES)],
+            'status_pembayaran' => ['required', Rule::exists('payment_statuses', 'name')],
         ], [
             'status_pembayaran.required' => 'Status pembayaran wajib dipilih.',
-            'status_pembayaran.in' => 'Status pembayaran tidak valid.',
+            'status_pembayaran.exists' => 'Status pembayaran tidak valid.',
         ]);
 
         $pelanggan->update($validated);
@@ -146,6 +162,13 @@ class PelangganController extends Controller
             ]);
         }
 
+        $referer = (string) $request->headers->get('referer', '');
+
+        if (str_contains($referer, '/pengaturan')) {
+            return redirect()->route('pengaturan.index', ['tab' => 'status'])
+                ->with('status', 'Status pembayaran berhasil diperbarui.');
+        }
+
         return redirect()->route('pelanggan.index')
             ->with('status', 'Status pembayaran berhasil diperbarui.');
     }
@@ -154,7 +177,7 @@ class PelangganController extends Controller
     {
         $pelanggan->delete();
 
-        return redirect()->route('pelanggan.index')
+        return redirect()->route('pengaturan.index', ['tab' => 'status'])
             ->with('status', 'Data pelanggan berhasil dihapus.');
     }
 
@@ -171,7 +194,27 @@ class PelangganController extends Controller
             ? $workbookImporter->read($file->getPathname())
             : $this->readCsv($file);
 
-        $this->validateImportRecords($records, ! $isWorkbook);
+        $paymentStatuses = PaymentStatus::query()->orderBy('id')->pluck('name')->all();
+
+        if ($paymentStatuses === []) {
+            throw ValidationException::withMessages([
+                'file' => 'Belum ada status pembayaran. Tambahkan status terlebih dahulu di Pengaturan.',
+            ]);
+        }
+
+        $defaultPaymentStatus = in_array('Belum Bayar', $paymentStatuses, true)
+            ? 'Belum Bayar'
+            : $paymentStatuses[0];
+
+        foreach ($records as &$record) {
+            $providedStatus = $record['status_pembayaran'] ?? null;
+            $record['status_pembayaran'] = is_string($providedStatus) && trim($providedStatus) !== ''
+                ? trim($providedStatus)
+                : $defaultPaymentStatus;
+        }
+        unset($record);
+
+        $this->validateImportRecords($records, ! $isWorkbook, $paymentStatuses);
 
         $customerIds = array_column($records, 'id_pelanggan');
 
@@ -259,6 +302,8 @@ class PelangganController extends Controller
                     'latitude' => trim((string) ($row['latitude'] ?? '')) ?: null,
                     'longitude' => trim((string) ($row['longitude'] ?? '')) ?: null,
                     'status' => mb_strtolower(trim((string) ($row['status'] ?? ''))) ?: 'aktif',
+                    'status_pembayaran' => trim((string) ($row['status_pembayaran'] ?? ''))
+                        ?: (trim((string) ($row['status pembayaran'] ?? '')) ?: null),
                 ];
 
                 if (count($records) > 5000) {
@@ -283,7 +328,7 @@ class PelangganController extends Controller
     /**
      * @param  array<int, array<string, mixed>>  $records
      */
-    private function validateImportRecords(array $records, bool $requireName): void
+    private function validateImportRecords(array $records, bool $requireName, array $paymentStatuses): void
     {
         foreach ($records as $index => $record) {
             $validator = Validator::make($record, [
@@ -301,6 +346,9 @@ class PelangganController extends Controller
                 'latitude' => ['nullable', 'numeric', 'between:-90,90'],
                 'longitude' => ['nullable', 'numeric', 'between:-180,180'],
                 'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
+                'status_pembayaran' => ['required', 'string', Rule::in($paymentStatuses)],
+            ], [
+                'status_pembayaran.in' => 'Status pembayaran tidak terdaftar. Tambahkan status tersebut di Pengaturan > Edit Status terlebih dahulu.',
             ]);
 
             if ($validator->fails()) {

@@ -1,6 +1,17 @@
 @props(['active' => 'dashboard'])
 
 @php
+    $settingsSubmenus = [
+        'profile' => ['label' => 'Edit Profil', 'icon' => 'user'],
+        'delete' => ['label' => 'Hapus Pelanggan', 'icon' => 'trash'],
+        'status' => ['label' => 'Edit Status', 'icon' => 'toggle'],
+        'history' => ['label' => 'Riwayat Log', 'icon' => 'history'],
+    ];
+    $requestedSidebarSettingsTab = request()->query('tab', 'profile');
+    $currentSidebarSettingsTab = is_string($requestedSidebarSettingsTab) && isset($settingsSubmenus[$requestedSidebarSettingsTab])
+        ? $requestedSidebarSettingsTab
+        : 'profile';
+
     $menus = [
         [
             'key' => 'dashboard',
@@ -71,37 +82,73 @@
     <nav class="flex-1 space-y-1 p-3" aria-label="Navigasi utama">
         @foreach ($menus as $menu)
             @php($isActive = $active === $menu['key'])
-            <a
-                href="{{ $menu['href'] }}"
-                title="{{ $menu['label'] }}"
-                class="group flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] transition {{ $isActive ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
-            >
-                @if ($menu['icon'] === 'layout-dashboard')
-                    <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect width="7" height="9" x="3" y="3" rx="1"/>
-                        <rect width="7" height="5" x="14" y="3" rx="1"/>
-                        <rect width="7" height="9" x="14" y="12" rx="1"/>
-                        <rect width="7" height="5" x="3" y="16" rx="1"/>
-                    </svg>
-                @elseif ($menu['icon'] === 'users')
-                    <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                @elseif ($menu['icon'] === 'message-square')
-                    <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
+                @if ($menu['key'] === 'pengaturan')
+                    <details @if ($isActive) open @endif class="group">
+                        <summary
+                            title="{{ $menu['label'] }}"
+                            class="flex h-10 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-[13px] transition marker:hidden [&::-webkit-details-marker]:hidden {{ $isActive ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
+                        >
+                            <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <span data-sidebar-text class="min-w-0 flex-1 truncate">{{ $menu['label'] }}</span>
+                            <svg class="size-3.5 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                        </summary>
+
+                        <div data-settings-submenu class="mt-1 grid gap-1 pl-3">
+                            @foreach ($settingsSubmenus as $settingsKey => $submenu)
+                                @php($isCurrentSettingsTab = $isActive && $currentSidebarSettingsTab === $settingsKey)
+                                <a
+                                    href="{{ route('pengaturan.index', ['tab' => $settingsKey]) }}"
+                                    title="{{ $submenu['label'] }}"
+                                    @if ($isCurrentSettingsTab) aria-current="page" @endif
+                                    class="group/submenu flex h-9 items-center gap-2.5 rounded-[9px] px-3 text-[12px] transition {{ $isCurrentSettingsTab ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
+                                >
+                                    @if ($submenu['icon'] === 'user')
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0z"/></svg>
+                                    @elseif ($submenu['icon'] === 'trash')
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5"/></svg>
+                                    @elseif ($submenu['icon'] === 'toggle')
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="6"/><circle cx="15.5" cy="12" r="3" fill="currentColor"/></svg>
+                                    @else
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                                    @endif
+                                    <span data-sidebar-text class="truncate">{{ $submenu['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </details>
                 @else
-                    <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                    </svg>
+                    <a
+                        href="{{ $menu['href'] }}"
+                        title="{{ $menu['label'] }}"
+                        class="group flex h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] transition {{ $isActive ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
+                    >
+                        @if ($menu['icon'] === 'layout-dashboard')
+                            <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect width="7" height="9" x="3" y="3" rx="1"/>
+                                <rect width="7" height="5" x="14" y="3" rx="1"/>
+                                <rect width="7" height="9" x="14" y="12" rx="1"/>
+                                <rect width="7" height="5" x="3" y="16" rx="1"/>
+                            </svg>
+                        @elseif ($menu['icon'] === 'users')
+                            <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        @elseif ($menu['icon'] === 'message-square')
+                            <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        @endif
+                        <span data-sidebar-text class="truncate">{{ $menu['label'] }}</span>
+                    </a>
                 @endif
-                <span data-sidebar-text class="truncate">{{ $menu['label'] }}</span>
-            </a>
         @endforeach
     </nav>
 

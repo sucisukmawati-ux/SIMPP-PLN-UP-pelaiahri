@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaymentStatusController;
 use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +49,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pelanggan/{pelanggan}/status-pembayaran', [PelangganController::class, 'updatePaymentStatus'])
         ->middleware('verified')
         ->name('pelanggan.payment-status');
+    Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
+        ->middleware('verified')
+        ->name('pelanggan.destroy');
 
     Route::get('/pelanggan/import', [PelangganController::class, 'importForm'])
         ->middleware('verified')
@@ -59,4 +63,14 @@ Route::middleware('auth')->group(function () {
     Route::view('/laporan', 'laporan')
         ->middleware('verified')
         ->name('laporan');
+
+    Route::get('/pengaturan', [PelangganController::class, 'settings'])
+        ->middleware('verified')
+        ->name('pengaturan.index');
+    Route::post('/pengaturan/status-pembayaran', [PaymentStatusController::class, 'store'])
+        ->middleware('verified')
+        ->name('payment-statuses.store');
+    Route::delete('/pengaturan/status-pembayaran/{paymentStatus}', [PaymentStatusController::class, 'destroy'])
+        ->middleware('verified')
+        ->name('payment-statuses.destroy');
 });

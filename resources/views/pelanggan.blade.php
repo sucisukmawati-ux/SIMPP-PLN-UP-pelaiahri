@@ -236,6 +236,7 @@
                                             'bg-rose-50 text-rose-700' => $row->status_pembayaran === 'Belum Lunas',
                                             'bg-blue-50 text-blue-700' => $row->status_pembayaran === 'Janji Bayar',
                                             'bg-emerald-50 text-emerald-700' => $row->status_pembayaran === 'Sudah Lunas',
+                                            'bg-slate-100 text-slate-700' => !in_array($row->status_pembayaran, ['Belum Bayar', 'Belum Lunas', 'Janji Bayar', 'Sudah Lunas'], true),
                                         ])>{{ $row->status_pembayaran }}</span>
                                     </td>
                                     <td class="px-4 py-3.5 text-right font-mono tabular-nums text-[#111111]">Rp{{ number_format((float) $row->total_tagihan, 0, ',', '.') }}</td>

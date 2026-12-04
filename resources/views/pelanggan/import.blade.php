@@ -30,12 +30,13 @@
 
         <div class="mt-5 rounded-lg bg-slate-50 p-4 text-xs text-slate-600">
             <p class="font-bold text-slate-800">Workbook tagihan (.xlsx):</p>
-            <code class="mt-1 block break-all text-[0.7rem]">IDPEL, NAMA, ALAMAT, KOORDINAT_X, KOORDINAT_Y, NO_TLP, NO_HP</code>
+            <code class="mt-1 block break-all text-[0.7rem]">IDPEL, NAMA, ALAMAT, KOORDINAT_X, KOORDINAT_Y, NO_TLP, NO_HP, STATUS PEMBAYARAN</code>
             <p class="mt-2">Sheet bernama Sheet2 dipilih otomatis bila tersedia; jika tidak, digunakan sheet pertama. NO_HP diprioritaskan, lalu NO_TLP. KOORDINAT_X menjadi latitude dan KOORDINAT_Y menjadi longitude.</p>
+            <p class="mt-2">Kolom STATUS PEMBAYARAN bersifat opsional. Jika diisi, nilainya harus sudah terdaftar di Pengaturan &gt; Edit Status; jika kosong, aplikasi memakai status default yang tersedia (Belum Bayar pada pengaturan awal).</p>
             <p class="mt-2">Kolom tagihan, tarif, daya, dan nomor kWh tidak disimpan. Status pelanggan baru mengikuti nilai default Aktif.</p>
             <p class="mt-2">Format lama PETUGAS, IDPEL, NOMOR HP, X, Y juga tetap didukung.</p>
             <p class="mt-3 font-bold text-slate-800">CSV (.csv) tetap memakai header:</p>
-            <code class="mt-1 block break-all text-[0.7rem]">id_pelanggan,nama,petugas,unit,nomor_telepon,alamat,latitude,longitude,status</code>
+            <code class="mt-1 block break-all text-[0.7rem]">id_pelanggan,nama,petugas,unit,nomor_telepon,alamat,latitude,longitude,status,status_pembayaran</code>
             <p class="mt-2 text-[0.68rem] text-slate-500">ID pelanggan yang sudah ada atau duplikat dalam file akan menolak seluruh proses import.</p>
         </div>
 

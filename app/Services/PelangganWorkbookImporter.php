@@ -56,6 +56,7 @@ class PelangganWorkbookImporter
 
         $latitudeHeader = $headerIndexes['KOORDINAT_X'] ?? $headerIndexes['X'] ?? null;
         $longitudeHeader = $headerIndexes['KOORDINAT_Y'] ?? $headerIndexes['Y'] ?? null;
+        $paymentStatusHeader = $headerIndexes['STATUS PEMBAYARAN'] ?? $headerIndexes['STATUS_PEMBAYARAN'] ?? null;
         $hasPhoneHeader = isset($headerIndexes['NO_HP'])
             || isset($headerIndexes['NO_TLP'])
             || isset($headerIndexes['NOMOR HP']);
@@ -103,6 +104,9 @@ class PelangganWorkbookImporter
                 'tarif' => $this->columnValue($values, $headerIndexes, 'TARIF') ?: null,
                 'daya' => $this->columnValue($values, $headerIndexes, 'DAYA') ?: null,
                 'total_tagihan' => $this->firstNonEmptyColumn($values, $headerIndexes, ['TOTAL TAGIHAN', 'TOTAL_TAGIHAN']) ?: null,
+                'status_pembayaran' => $paymentStatusHeader === null
+                    ? null
+                    : (trim($this->valueAt($values, $paymentStatusHeader)) ?: null),
                 'latitude' => $this->normalizeCoordinate(
                     $this->valueAt($values, $latitudeHeader),
                     1,

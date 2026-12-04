@@ -42,6 +42,10 @@ function applySidebarCollapse(collapsed) {
         el.classList.toggle('lg:hidden', collapsed);
     });
 
+    sidebar.querySelectorAll('[data-settings-submenu]').forEach((submenu) => {
+        submenu.classList.toggle('lg:hidden', collapsed);
+    });
+
     const collapseIcon = sidebar.querySelector('[data-collapse-icon]');
     collapseIcon?.classList.toggle('rotate-180', collapsed);
 }
