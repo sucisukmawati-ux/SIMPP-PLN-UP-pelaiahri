@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PaymentStatusController;
 use App\Http\Controllers\PelangganController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,23 @@ Route::middleware('auth')->group(function () {
     Route::view('/laporan', 'laporan')
         ->middleware('verified')
         ->name('laporan');
+
+    Route::get('/notifikasi', [NotifikasiController::class, 'index'])
+        ->middleware('verified')
+        ->name('notifikasi.index');
+
+    Route::get('/notifikasi/template', [NotifikasiController::class, 'template'])
+        ->middleware('verified')
+        ->name('notifikasi.template');
+    Route::post('/notifikasi/template', [NotifikasiController::class, 'templateStore'])
+        ->middleware('verified')
+        ->name('notifikasi.template.store');
+    Route::put('/notifikasi/template/{templateNotifikasi}', [NotifikasiController::class, 'templateUpdate'])
+        ->middleware('verified')
+        ->name('notifikasi.template.update');
+    Route::delete('/notifikasi/template/{templateNotifikasi}', [NotifikasiController::class, 'templateDestroy'])
+        ->middleware('verified')
+        ->name('notifikasi.template.destroy');
 
     Route::get('/pengaturan', [PelangganController::class, 'settings'])
         ->middleware('verified')

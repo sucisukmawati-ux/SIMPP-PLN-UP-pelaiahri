@@ -7,6 +7,10 @@
         'status' => ['label' => 'Edit Status', 'icon' => 'toggle'],
         'history' => ['label' => 'Riwayat Log', 'icon' => 'history'],
     ];
+    $notificationSubmenus = [
+        ['label' => 'Template Pengiriman', 'href' => route('notifikasi.template'), 'route' => 'notifikasi.template', 'icon' => 'file-text'],
+        ['label' => 'Status Pengiriman', 'href' => route('notifikasi.index'), 'route' => 'notifikasi.index', 'icon' => 'send'],
+    ];
     $requestedSidebarSettingsTab = request()->query('tab', 'profile');
     $currentSidebarSettingsTab = is_string($requestedSidebarSettingsTab) && isset($settingsSubmenus[$requestedSidebarSettingsTab])
         ? $requestedSidebarSettingsTab
@@ -28,7 +32,7 @@
         [
             'key' => 'notifikasi',
             'label' => 'Notifikasi',
-            'href' => Route::has('notifikasi.index') ? route('notifikasi.index') : '#notifikasi',
+            'href' => route('notifikasi.index'),
             'icon' => 'message-square',
         ],
         [
@@ -82,7 +86,41 @@
     <nav class="flex-1 space-y-1 p-3" aria-label="Navigasi utama">
         @foreach ($menus as $menu)
             @php($isActive = $active === $menu['key'])
-                @if ($menu['key'] === 'pengaturan')
+                @if ($menu['key'] === 'notifikasi')
+                    <details @if ($isActive) open @endif class="group">
+                        <summary
+                            title="{{ $menu['label'] }}"
+                            class="flex h-10 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-[13px] transition marker:hidden [&::-webkit-details-marker]:hidden {{ $isActive ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
+                        >
+                            <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span data-sidebar-text class="min-w-0 flex-1 truncate">{{ $menu['label'] }}</span>
+                            <svg class="size-3.5 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                        </summary>
+
+                        <div data-notification-submenu class="mt-1 grid gap-1 pl-3">
+                            @foreach ($notificationSubmenus as $submenu)
+                                @php($isCurrentNotificationPage = $isActive && Route::currentRouteName() === $submenu['route'])
+                                <a
+                                    href="{{ $submenu['href'] }}"
+                                    title="{{ $submenu['label'] }}"
+                                    @if ($isCurrentNotificationPage) aria-current="page" @endif
+                                    class="group/submenu flex h-9 items-center gap-2.5 rounded-[9px] px-3 text-[12px] transition {{ $isCurrentNotificationPage ? 'bg-[#F4F4F3] font-medium text-[#111111]' : 'text-[#6B6B6B] hover:bg-[#F4F4F3]/60 hover:text-[#111111]' }}"
+                                >
+                                    @if ($submenu['icon'] === 'file-text')
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                                    @else
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                    @endif
+                                    <span data-sidebar-text class="truncate">{{ $submenu['label'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </details>
+                @elseif ($menu['key'] === 'pengaturan')
                     <details @if ($isActive) open @endif class="group">
                         <summary
                             title="{{ $menu['label'] }}"

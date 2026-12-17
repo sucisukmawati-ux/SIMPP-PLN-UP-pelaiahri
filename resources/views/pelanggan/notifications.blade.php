@@ -25,11 +25,17 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
+                    @php
+                        $templateJatuhTempo = \App\Models\TemplateNotifikasi::query()
+                            ->where('nama', 'Pengingat Jatuh Tempo')
+                            ->where('aktif', true)
+                            ->first();
+                    @endphp
                     @forelse ($pelangganList as $customer)
                         @php
-                            $phone = preg_replace('/\D+/', '', (string) $customer->nomor_telepon);
-                            $phone = str_starts_with($phone, '0') ? '62'.substr($phone, 1) : $phone;
-                            $message = 'Yth. '.($customer->nama ?: 'Pelanggan').', tagihan listrik periode '.now()->format('m/Y').' untuk ID pelanggan '.$customer->id_pelanggan.' telah tersedia. Mohon melakukan pembayaran. Jika sudah membayar, abaikan pesan ini. Terima kasih.';
+                            $pengingat = app(\App\Services\PesanPengingatTagihan::class);
+                            $message = $pengingat->denganLink($pengingat->denganGambar($pengingat->render($customer), $templateJatuhTempo), $templateJatuhTempo);
+                            $waLink = $pengingat->tautanWhatsApp($customer, $message);
                         @endphp
                         <tr class="hover:bg-slate-50">
                             <td class="px-5 py-3 font-bold text-slate-800">{{ $customer->id_pelanggan }}</td>
@@ -37,7 +43,11 @@
                             <td class="px-3 py-3 text-slate-500">{{ $customer->nomor_telepon }}</td>
                             <td class="px-3 py-3 text-slate-500">{{ now()->format('m/Y') }}</td>
                             <td class="px-5 py-3 text-right">
-                                <a href="https://wa.me/{{ $phone }}?text={{ rawurlencode($message) }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700">Buka WhatsApp</a>
+                                @if ($waLink !== null)
+                                    <a href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700">Buka WhatsApp</a>
+                                @else
+                                    <span class="text-slate-400">Nomor tidak valid</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

@@ -5,6 +5,8 @@ namespace App\Models;
 use Database\Factories\PelangganFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pelanggan extends Model
 {
@@ -13,7 +15,11 @@ class Pelanggan extends Model
 
     protected $table = 'pelanggan';
 
-    protected $primaryKey = 'idpel';
+    // Primary key adalah id_pelanggan (kunci bisnis unik kanonis), bukan
+    // idpel: idpel adalah alias legacy yang bisa null pada data impor lama,
+    // sehingga route key, binding, dan query update berbasis PK gagal
+    // untuk baris tersebut. Kolom idpel tetap disinkronkan di hook saving().
+    protected $primaryKey = 'id_pelanggan';
 
     protected $keyType = 'string';
 
@@ -51,5 +57,16 @@ class Pelanggan extends Model
             $pelanggan->setAttribute('idpel', $pelanggan->getAttribute('id_pelanggan'));
             $pelanggan->setAttribute('no_hp', $pelanggan->getAttribute('nomor_telepon'));
         });
+    }
+
+    public function notifikasis(): HasMany
+    {
+        // notifikasis.pelanggan_id menyimpan nilai id_pelanggan, bukan idpel.
+        return $this->hasMany(Notifikasi::class, 'pelanggan_id', 'id_pelanggan');
+    }
+
+    public function paymentStatus(): BelongsTo
+    {
+        return $this->belongsTo(PaymentStatus::class, 'status_pembayaran', 'name');
     }
 }
