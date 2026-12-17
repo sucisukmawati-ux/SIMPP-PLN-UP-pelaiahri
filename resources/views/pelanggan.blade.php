@@ -268,7 +268,7 @@
 
         {{-- Modal Detail Pelanggan --}}
         <div data-detail-modal class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="detail-pelanggan-title">
-            <div class="absolute inset-0 bg-[#111111]/25 backdrop-blur-[2px]" data-detail-close aria-hidden="true"></div>
+            <div class="fixed inset-0 bg-[#111111]/25 backdrop-blur-[2px]" data-detail-close aria-hidden="true"></div>
 
             <div class="relative flex min-h-full items-center justify-center p-4">
                 <div class="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">

@@ -4,7 +4,6 @@
     $settingsSubmenus = [
         'profile' => ['label' => 'Edit Profil', 'icon' => 'user'],
         'delete' => ['label' => 'Hapus Pelanggan', 'icon' => 'trash'],
-        'status' => ['label' => 'Edit Status', 'icon' => 'toggle'],
         'history' => ['label' => 'Riwayat Log', 'icon' => 'history'],
     ];
     $requestedSidebarSettingsTab = request()->query('tab', 'profile');
@@ -111,8 +110,6 @@
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0z"/></svg>
                                     @elseif ($submenu['icon'] === 'trash')
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5"/></svg>
-                                    @elseif ($submenu['icon'] === 'toggle')
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="6"/><circle cx="15.5" cy="12" r="3" fill="currentColor"/></svg>
                                     @else
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
                                     @endif
@@ -155,9 +152,13 @@
     {{-- Logout di bagian bawah sidebar --}}
     <div class="border-t border-[#EAEAEA] p-3">
         <div data-sidebar-text class="mb-2 flex items-center gap-2.5 px-2 py-1">
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#F4F4F3] text-[11px] font-semibold uppercase text-[#111111]">
-                {{ substr(auth()->user()->name ?? 'AD', 0, 2) }}
-            </span>
+            @if (auth()->user()?->profilePhotoUrl())
+                <img src="{{ auth()->user()->profilePhotoUrl() }}" alt="Foto profil {{ auth()->user()->name }}" class="size-7 shrink-0 rounded-full border border-[#EAEAEA] object-cover">
+            @else
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#F4F4F3] text-[11px] font-semibold uppercase text-[#111111]">
+                    {{ substr(auth()->user()->name ?? 'AD', 0, 2) }}
+                </span>
+            @endif
             <div class="min-w-0 flex-1">
                 <p class="truncate text-[13px] font-medium text-[#111111]">{{ ucfirst(auth()->user()->name ?? 'Admin') }}</p>
                 <p class="truncate text-[11px] text-[#6B6B6B]">Administrator</p>

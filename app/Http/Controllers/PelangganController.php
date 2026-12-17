@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Pelanggan;
 use App\Models\PaymentStatus;
+use App\Rules\PasswordByteLength;
 use App\Services\PelangganWorkbookImporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -53,24 +56,128 @@ class PelangganController extends Controller
 
     public function settings(): View
     {
-        $paymentStatuses = PaymentStatus::query()
-            ->withCount('pelanggans')
-            ->orderBy('id')
-            ->get();
-
         return view('pengaturan', [
-            'pelangganList' => Pelanggan::query()
-                ->orderBy('nama')
-                ->get([
-                    'idpel',
-                    'id_pelanggan',
-                    'nama',
-                    'alamat',
-                    'status_pembayaran',
-                ]),
-            'paymentStatuses' => $paymentStatuses,
-            'paymentStatusOptions' => $paymentStatuses->pluck('name'),
+            'activityLogs' => ActivityLog::query()
+                ->latest()
+                ->limit(100)
+                ->get(),
         ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($request->user()->id),
+            ],
+            'password' => ['nullable', 'string', 'confirmed', new PasswordByteLength],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email tersebut sudah digunakan.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $user = $request->user();
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+
+        if (! empty($validated['password'])) {
+            $user->password = $validated['password'];
+        }
+
+        $user->save();
+        $this->recordActivity($request->user(), 'Perbarui Profil', 'Nama dan/atau data profil administrator diperbarui.');
+
+        return redirect()->route('pengaturan.index', ['tab' => 'profile'])
+            ->with('status', 'Profil berhasil diperbarui.');
+    }
+
+    public function updateProfilePhoto(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'profile_photo.required' => 'Pilih foto profil yang ingin diunggah.',
+            'profile_photo.image' => 'File harus berupa gambar.',
+            'profile_photo.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+            'profile_photo.max' => 'Ukuran gambar maksimal 2 MB.',
+        ]);
+
+        $user = $request->user();
+        $previousPath = $user->profile_photo_path;
+        $newPath = $request->file('profile_photo')->store('profile-photos', 'public');
+
+        $user->profile_photo_path = $newPath;
+        $user->save();
+
+        if ($previousPath && $previousPath !== $newPath) {
+            Storage::disk('public')->delete($previousPath);
+        }
+
+        $this->recordActivity($user, 'Perbarui Foto Profil', 'Foto profil administrator diperbarui.');
+
+        return redirect()->route('pengaturan.index', ['tab' => 'profile'])
+            ->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function destroyProfilePhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->profile_photo_path) {
+            return redirect()->route('pengaturan.index', ['tab' => 'profile'])
+                ->with('status', 'Foto profil belum diatur.');
+        }
+
+        Storage::disk('public')->delete($user->profile_photo_path);
+        $user->profile_photo_path = null;
+        $user->save();
+
+        $this->recordActivity($user, 'Hapus Foto Profil', 'Foto profil administrator dihapus.');
+
+        return redirect()->route('pengaturan.index', ['tab' => 'profile'])
+            ->with('status', 'Foto profil berhasil dihapus.');
+    }
+
+    public function destroyByIdPelanggan(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'id_pelanggan' => ['required', 'string'],
+            'confirmation' => ['required', 'string'],
+        ], [
+            'id_pelanggan.required' => 'IDPEL pelanggan wajib diisi.',
+            'confirmation.required' => 'Ketik HAPUS untuk konfirmasi.',
+        ]);
+
+        $pelanggan = Pelanggan::query()
+            ->where('id_pelanggan', $validated['id_pelanggan'])
+            ->first();
+
+        $errors = [];
+
+        if (! $pelanggan) {
+            $errors['id_pelanggan'] = 'Pelanggan dengan IDPEL tersebut tidak ditemukan.';
+        }
+
+        if ($validated['confirmation'] !== 'HAPUS') {
+            $errors['confirmation'] = 'Konfirmasi penghapusan harus bertuliskan HAPUS.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $pelanggan->delete();
+        $this->recordActivity($request->user(), 'Hapus Pelanggan', 'Pelanggan '.$validated['id_pelanggan'].' berhasil dihapus.');
+
+        return redirect()->route('pengaturan.index', ['tab' => 'delete'])
+            ->with('status', 'Pelanggan berhasil dihapus.');
     }
 
     public function index(Request $request): View
@@ -126,6 +233,7 @@ class PelangganController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $pelanggan = Pelanggan::create($request->validate($this->rules(), $this->messages()));
+        $this->recordActivity($request->user(), 'Tambah Pelanggan', 'Pelanggan '.$pelanggan->id_pelanggan.' - '.$pelanggan->nama.' berhasil ditambahkan.');
 
         return redirect()->route('pelanggan.show', $pelanggan)
             ->with('status', 'Data pelanggan berhasil ditambahkan.');
@@ -139,6 +247,7 @@ class PelangganController extends Controller
     public function update(Request $request, Pelanggan $pelanggan): RedirectResponse
     {
         $pelanggan->update($request->validate($this->rules($pelanggan), $this->messages()));
+        $this->recordActivity($request->user(), 'Perbarui Pelanggan', 'Pelanggan '.$pelanggan->id_pelanggan.' - '.$pelanggan->nama.' berhasil diperbarui.');
 
         return redirect()->route('pelanggan.show', $pelanggan)
             ->with('status', 'Data pelanggan berhasil diperbarui.');
@@ -154,6 +263,7 @@ class PelangganController extends Controller
         ]);
 
         $pelanggan->update($validated);
+        $this->recordActivity($request->user(), 'Ubah Status Pembayaran', 'Status pembayaran pelanggan '.$pelanggan->id_pelanggan.' diubah menjadi '.$pelanggan->status_pembayaran.'.');
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -162,22 +272,18 @@ class PelangganController extends Controller
             ]);
         }
 
-        $referer = (string) $request->headers->get('referer', '');
-
-        if (str_contains($referer, '/pengaturan')) {
-            return redirect()->route('pengaturan.index', ['tab' => 'status'])
-                ->with('status', 'Status pembayaran berhasil diperbarui.');
-        }
-
         return redirect()->route('pelanggan.index')
             ->with('status', 'Status pembayaran berhasil diperbarui.');
     }
 
     public function destroy(Pelanggan $pelanggan): RedirectResponse
     {
+        $customerId = $pelanggan->id_pelanggan;
+        $customerName = $pelanggan->nama;
         $pelanggan->delete();
+        $this->recordActivity(request()->user(), 'Hapus Pelanggan', 'Pelanggan '.$customerId.' - '.$customerName.' berhasil dihapus.');
 
-        return redirect()->route('pengaturan.index', ['tab' => 'status'])
+        return redirect()->route('pengaturan.index', ['tab' => 'delete'])
             ->with('status', 'Data pelanggan berhasil dihapus.');
     }
 
@@ -235,6 +341,7 @@ class PelangganController extends Controller
                 Pelanggan::create($record);
             }
         });
+        $this->recordActivity($request->user(), 'Import Pelanggan', count($records).' pelanggan berhasil diimpor.');
 
         return redirect()->route('pelanggan.import.form')
             ->with('status', count($records).' pelanggan berhasil diimpor.');
@@ -348,7 +455,7 @@ class PelangganController extends Controller
                 'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
                 'status_pembayaran' => ['required', 'string', Rule::in($paymentStatuses)],
             ], [
-                'status_pembayaran.in' => 'Status pembayaran tidak terdaftar. Tambahkan status tersebut di Pengaturan > Edit Status terlebih dahulu.',
+                'status_pembayaran.in' => 'Status pembayaran tidak terdaftar.',
             ]);
 
             if ($validator->fails()) {
@@ -386,6 +493,18 @@ class PelangganController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
         ];
+    }
+
+    private function recordActivity(?\Illuminate\Contracts\Auth\Authenticatable $user, string $action, string $description): void
+    {
+        ActivityLog::create([
+            'user_id' => $user?->getAuthIdentifier(),
+            'user_name' => $user instanceof \App\Models\User ? $user->name : null,
+            'action' => $action,
+            'description' => $description,
+            'operating_system' => ActivityLog::detectOperatingSystem(request()->userAgent()),
+            'ip_address' => request()->ip(),
+        ]);
     }
 
     /**

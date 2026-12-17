@@ -40,7 +40,7 @@ class PelangganPaymentStatusImportTest extends TestCase
             ->from(route('pelanggan.import.form'))
             ->post(route('pelanggan.import'), ['file' => $file])
             ->assertSessionHasErrors([
-                'file' => 'Baris 2: Status pembayaran tidak terdaftar. Tambahkan status tersebut di Pengaturan > Edit Status terlebih dahulu.',
+                'file' => 'Baris 2: Status pembayaran tidak terdaftar.',
             ]);
 
         $this->assertDatabaseMissing('pelanggan', ['id_pelanggan' => '221400000002']);

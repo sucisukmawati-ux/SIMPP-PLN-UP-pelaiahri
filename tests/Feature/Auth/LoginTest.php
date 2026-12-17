@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Models\ActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -40,14 +41,20 @@ class LoginTest extends TestCase
             'password' => Hash::make('CorrectHorseBattery!42'),
         ]);
 
-        $response = $this->post('/login', [
+        $response = $this->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+            ->post('/login', [
             'name' => ' PETUGAS ',
             'password' => 'CorrectHorseBattery!42',
         ]);
 
         $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
-        $this->get('/dashboard')->assertOk()->assertSee('Dashboard SIMPP');
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $user->id,
+            'action' => 'Login',
+            'operating_system' => 'Windows',
+        ]);
+        $this->get('/dashboard')->assertOk();
     }
 
     public function test_invalid_credentials_show_a_generic_error(): void

@@ -54,24 +54,13 @@ class PelangganPaymentStatusTest extends TestCase
             ->assertSee('data-status-pembayaran="Sudah Lunas"', false);
     }
 
-    public function test_settings_status_tab_renders_customer_action_routes(): void
+    public function test_settings_no_longer_exposes_edit_status_tab(): void
     {
-        $pelanggan = Pelanggan::factory()->create();
-        $paymentStatus = PaymentStatus::query()->where('name', 'Belum Bayar')->firstOrFail();
-
         $this->actingAs(User::factory()->create())
             ->get(route('pengaturan.index', ['tab' => 'status']))
             ->assertOk()
-            ->assertSee(route('pelanggan.payment-status', $pelanggan), false)
-            ->assertSee(route('pelanggan.destroy', $pelanggan), false)
-            ->assertSee(route('payment-statuses.store'), false)
-            ->assertSee(route('payment-statuses.destroy', $paymentStatus), false)
-            ->assertSee('>Belum Bayar</option>', false)
-            ->assertSee('>Belum Lunas</option>', false)
-            ->assertSee('>Sudah Lunas</option>', false)
-            ->assertSee('Tambah status pembayaran')
-            ->assertSee('Edit Status')
-            ->assertSee('Hapus');
+            ->assertDontSee('Edit Status')
+            ->assertDontSee('Kelola Status Pembayaran');
     }
 
     public function test_customer_can_save_payment_status_without_leaving_the_detail_page(): void

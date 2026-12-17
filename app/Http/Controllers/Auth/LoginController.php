@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Rules\PasswordByteLength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,14 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'user_name' => $request->user()->name,
+            'action' => 'Login',
+            'description' => 'Administrator berhasil masuk ke aplikasi.',
+            'operating_system' => ActivityLog::detectOperatingSystem($request->userAgent()),
+            'ip_address' => $request->ip(),
+        ]);
 
         if (! $request->user()->hasVerifiedEmail()) {
             return redirect()->route('verification.notice');
@@ -45,6 +54,14 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'user_name' => $request->user()->name,
+            'action' => 'Logout',
+            'description' => 'Administrator keluar dari aplikasi.',
+            'operating_system' => ActivityLog::detectOperatingSystem($request->userAgent()),
+            'ip_address' => $request->ip(),
+        ]);
         Auth::logout();
 
         $request->session()->invalidate();
