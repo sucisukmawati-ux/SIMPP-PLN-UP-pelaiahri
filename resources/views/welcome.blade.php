@@ -28,29 +28,16 @@
                 @auth
                     <div class="mt-4 grid gap-2">
 
-                        @if (! auth()->user()->hasVerifiedEmail())
-                            <p class="text-sm leading-6 text-slate-600">
-                                Verifikasi alamat email Anda sebelum menggunakan sistem.
-                            </p>
+                        <p class="text-sm leading-6 text-slate-600">
+                            Anda masuk sebagai {{ auth()->user()->name }}.
+                        </p>
 
-                            <a
-                                href="{{ route('verification.notice') }}"
-                                class="text-sm font-semibold text-blue-700 underline"
-                            >
-                                Buka halaman verifikasi
-                            </a>
-                        @else
-                            <p class="text-sm leading-6 text-slate-600">
-                                Anda masuk sebagai {{ auth()->user()->name }}.
-                            </p>
-
-                            <a
-                                href="{{ route('dashboard') }}"
-                                class="text-sm font-semibold text-blue-700 underline"
-                            >
-                                Buka dashboard
-                            </a>
-                        @endif
+                        <a
+                            href="{{ route('dashboard') }}"
+                            class="text-sm font-semibold text-blue-700 underline"
+                        >
+                            Buka dashboard
+                        </a>
 
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf

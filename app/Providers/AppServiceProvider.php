@@ -39,11 +39,5 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(3)->by('password-reset:'.$request->ip());
         });
 
-        RateLimiter::for('verification-notification', function (Request $request) {
-            return [
-                Limit::perMinute(6)->by('verification-user:'.$request->user()->getAuthIdentifier()),
-                Limit::perMinute(30)->by('verification-ip:'.$request->ip()),
-            ];
-        });
     }
 }

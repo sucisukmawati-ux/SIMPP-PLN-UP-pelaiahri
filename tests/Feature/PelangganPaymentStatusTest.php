@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Pelanggan;
 use App\Models\PaymentStatus;
+use App\Models\Pelanggan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PelangganPaymentStatusTest extends TestCase
@@ -113,6 +114,34 @@ class PelangganPaymentStatusTest extends TestCase
         $this->assertDatabaseHas('pelanggan', [
             'id_pelanggan' => $pelanggan->id_pelanggan,
             'status_pembayaran' => 'Belum Bayar',
+        ]);
+    }
+
+    public function test_pelanggan_index_renders_and_binds_when_idpel_is_null(): void
+    {
+        $pelanggan = Pelanggan::factory()->create();
+        $user = User::factory()->create();
+
+        // Data impor lama di database nyata memiliki idpel null. Halaman
+        // pelanggan tidak boleh gagal hanya karena route key kosong.
+        DB::table('pelanggan')
+            ->where('id_pelanggan', $pelanggan->id_pelanggan)
+            ->update(['idpel' => null]);
+
+        $this->actingAs($user)
+            ->get(route('pelanggan.index'))
+            ->assertOk()
+            ->assertSee('data-status-url="'.route('pelanggan.payment-status', $pelanggan->id_pelanggan).'"', false);
+
+        $this->actingAs($user)
+            ->post(route('pelanggan.payment-status', $pelanggan->id_pelanggan), [
+                'status_pembayaran' => 'Sudah Lunas',
+            ])
+            ->assertRedirect(route('pelanggan.index'));
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'status_pembayaran' => 'Sudah Lunas',
         ]);
     }
 }

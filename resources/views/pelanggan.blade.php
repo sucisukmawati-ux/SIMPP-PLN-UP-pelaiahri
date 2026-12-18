@@ -190,6 +190,17 @@
                             </svg>
                         </label>
                 </div>
+
+                <button
+                    type="button"
+                    data-notif-open
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#1A1A1A] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#111111]"
+                >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+                    </svg>
+                    Kirim Notifikasi
+                </button>
             </section>
 
             <section class="overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
@@ -264,6 +275,144 @@
                 </div>
                 <p data-tagihan-empty class="hidden px-6 py-8 text-center text-[13px] text-[#6B6B6B]">Tidak ada pelanggan dengan status pembayaran tersebut.</p>
             </section>
+        </div>
+
+        {{-- Modal Kirim Notifikasi --}}
+        <div
+            data-notif-modal
+            data-progress-url="{{ route('notifikasi.kirim.progress', ['batch' => '__BATCH__']) }}"
+            data-retry-url="{{ route('notifikasi.kirim.retry', ['batch' => '__BATCH__']) }}"
+            class="fixed inset-0 z-[65] hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notif-modal-title"
+        >
+            <div class="fixed inset-0 bg-[#111111]/25 backdrop-blur-[2px]" data-notif-close aria-hidden="true"></div>
+
+            <div class="relative flex min-h-full items-center justify-center p-4">
+                <div class="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-[14px] border border-[#EAEAEA] bg-white">
+                    <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#EAEAEA] px-4 py-3 sm:px-6 sm:py-4">
+                        <div>
+                            <h2 id="notif-modal-title" class="text-[15px] font-semibold text-[#111111]">Kirim Notifikasi</h2>
+                            <p class="mt-0.5 text-[12px] text-[#6B6B6B]">Kirim pesan WhatsApp ke pelanggan sesuai template dan status pembayaran.</p>
+                        </div>
+                        <button
+                            type="button"
+                            data-notif-close
+                            class="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[#6B6B6B] transition hover:bg-[#F4F4F3] hover:text-[#111111]"
+                            aria-label="Tutup kirim notifikasi"
+                        >
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <form data-notif-form method="POST" action="{{ route('notifikasi.kirim') }}" class="flex min-h-0 flex-col">
+                        @csrf
+
+                        <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+                            <div data-notif-error class="hidden rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700" role="alert"></div>
+
+                            <label class="grid gap-1.5 text-[12px] font-medium text-[#6B6B6B]">
+                                Jenis Notifikasi
+                                <div class="relative">
+                                    <select
+                                        name="template_id"
+                                        data-notif-template
+                                        required
+                                        class="h-10 w-full appearance-none rounded-[9px] border border-[#EAEAEA] bg-white pl-3 pr-10 text-[13px] font-normal text-[#111111] outline-none transition focus:border-[#1A1A1A]"
+                                    >
+                                        <option value="" disabled selected>Pilih template notifikasi</option>
+                                        @foreach ($notificationTemplates as $template)
+                                            <option value="{{ $template->id }}">{{ $template->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#6B6B6B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m6 9 6 6 6-6"/>
+                                    </svg>
+                                </div>
+                                @if ($notificationTemplates->isEmpty())
+                                    <span class="font-normal text-[#A0A0A0]">Belum ada template aktif. Tambahkan template di menu Notifikasi → Template Pengiriman.</span>
+                                @endif
+                            </label>
+
+                            <fieldset class="grid gap-2">
+                                <legend class="text-[12px] font-medium text-[#6B6B6B]">Status Pelanggan Penerima <span class="font-normal text-[#A0A0A0]">(bisa lebih dari satu)</span></legend>
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    @forelse ($notificationStatusOptions as $statusOption)
+                                        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-white px-3 py-2.5 text-[13px] text-[#111111] transition hover:border-[#D4D4D2] has-[:checked]:border-[#1A1A1A] has-[:checked]:bg-[#F4F4F3]">
+                                            <span class="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    name="status_pembayaran[]"
+                                                    value="{{ $statusOption['name'] }}"
+                                                    data-notif-status
+                                                    data-count="{{ $statusOption['count'] }}"
+                                                    class="size-4 rounded border-[#D4D4D2] accent-[#1A1A1A]"
+                                                >
+                                                {{ $statusOption['name'] }}
+                                            </span>
+                                            <span class="rounded-full bg-[#F4F4F3] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#6B6B6B]">{{ number_format($statusOption['count'], 0, ',', '.') }}</span>
+                                        </label>
+                                    @empty
+                                        <p class="text-[12px] text-[#6B6B6B]">Belum ada status pembayaran di database.</p>
+                                    @endforelse
+                                </div>
+                            </fieldset>
+
+                            <div class="rounded-[10px] border border-[#EAEAEA] bg-[#F4F4F3]/60 px-4 py-3 text-[13px] font-medium text-[#111111]">
+                                <span data-notif-count>Akan dikirim ke 0 pelanggan</span>
+                            </div>
+
+                            <div data-notif-progress-wrap class="hidden space-y-2 rounded-[10px] border border-[#EAEAEA] bg-white px-4 py-3">
+                                <div class="flex items-center justify-between gap-3 text-[12px] font-medium text-[#6B6B6B]">
+                                    <span>Progres pengiriman</span>
+                                    <span data-notif-progress-text class="font-mono tabular-nums text-[#111111]">0/0</span>
+                                </div>
+                                <div class="h-2 overflow-hidden rounded-full bg-[#F4F4F3]">
+                                    <div data-notif-progress-bar class="h-full w-0 rounded-full bg-[#22A95B] transition-all duration-300"></div>
+                                </div>
+                            </div>
+
+                            <div data-notif-result class="hidden space-y-3 rounded-[10px] border px-4 py-3 text-[13px]">
+                                <p data-notif-result-message class="font-medium"></p>
+                                <div data-notif-failures-wrap class="hidden space-y-2">
+                                    <ul data-notif-failures class="max-h-40 space-y-1 overflow-y-auto text-[12px]"></ul>
+                                </div>
+                                <button
+                                    type="button"
+                                    data-notif-retry
+                                    class="hidden inline-flex h-9 items-center justify-center rounded-full border border-[#EAEAEA] bg-white px-4 text-[12px] font-medium text-[#111111] transition hover:bg-[#F4F4F3]"
+                                >
+                                    Kirim ulang yang gagal
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EAEAEA] px-4 py-3 sm:px-6">
+                            <button
+                                type="button"
+                                data-notif-close
+                                class="inline-flex h-9 items-center justify-center rounded-full border border-[#EAEAEA] bg-white px-4 text-[12px] font-medium text-[#6B6B6B] transition hover:bg-[#F4F4F3]"
+                            >
+                                Tutup
+                            </button>
+                            <button
+                                type="submit"
+                                data-notif-submit
+                                class="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-[#1A1A1A] px-4 text-[12px] font-medium text-white transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-70"
+                            >
+                                <svg data-notif-spinner class="hidden size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                                <span data-notif-submit-label>Kirim Notifikasi Sekarang</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
         {{-- Modal Detail Pelanggan --}}

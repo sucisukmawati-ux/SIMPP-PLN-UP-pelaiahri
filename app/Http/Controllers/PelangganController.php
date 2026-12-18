@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\Pelanggan;
 use App\Models\PaymentStatus;
+use App\Models\Pelanggan;
+use App\Models\TemplateNotifikasi;
+use App\Models\User;
 use App\Rules\PasswordByteLength;
 use App\Services\PelangganWorkbookImporter;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +44,9 @@ class PelangganController extends Controller
                 'longitude',
             ]);
 
+        $recipientCounts = $pelangganList
+            ->countBy(static fn (Pelanggan $pelanggan): string => (string) $pelanggan->status_pembayaran);
+
         return view('pelanggan', [
             'pelangganList' => $pelangganList,
             'tagihanList' => $pelangganList
@@ -48,6 +54,19 @@ class PelangganController extends Controller
                 ->values(),
             'tarifOptions' => $pelangganList->pluck('tarif')->filter()->unique()->sort()->values(),
             'paymentStatusOptions' => PaymentStatus::query()->orderBy('id')->pluck('name'),
+            'notificationTemplates' => TemplateNotifikasi::query()
+                ->where('aktif', true)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get(['id', 'nama']),
+            'notificationStatusOptions' => PaymentStatus::query()
+                ->orderBy('id')
+                ->pluck('name')
+                ->map(static fn (string $name): array => [
+                    'name' => $name,
+                    'count' => (int) ($recipientCounts[$name] ?? 0),
+                ])
+                ->values(),
             'nomorTeleponCount' => $pelangganList
                 ->filter(static fn (Pelanggan $pelanggan): bool => filled($pelanggan->nomor_telepon))
                 ->count(),
@@ -495,11 +514,11 @@ class PelangganController extends Controller
         ];
     }
 
-    private function recordActivity(?\Illuminate\Contracts\Auth\Authenticatable $user, string $action, string $description): void
+    private function recordActivity(?Authenticatable $user, string $action, string $description): void
     {
         ActivityLog::create([
             'user_id' => $user?->getAuthIdentifier(),
-            'user_name' => $user instanceof \App\Models\User ? $user->name : null,
+            'user_name' => $user instanceof User ? $user->name : null,
             'action' => $action,
             'description' => $description,
             'operating_system' => ActivityLog::detectOperatingSystem(request()->userAgent()),

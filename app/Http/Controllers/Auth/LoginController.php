@@ -45,10 +45,6 @@ class LoginController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        if (! $request->user()->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
-        }
-
         return redirect()->intended(route('dashboard'));
     }
 

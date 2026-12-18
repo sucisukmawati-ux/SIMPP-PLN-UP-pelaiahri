@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use App\Models\ActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -34,18 +33,18 @@ class LoginTest extends TestCase
             ->assertSessionHasErrors(['password']);
     }
 
-    public function test_verified_user_can_log_in_and_reach_the_dashboard(): void
+    public function test_user_can_log_in_and_reach_the_dashboard_without_email_verification(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->unverified()->create([
             'name' => 'petugas',
             'password' => Hash::make('CorrectHorseBattery!42'),
         ]);
 
         $response = $this->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
             ->post('/login', [
-            'name' => ' PETUGAS ',
-            'password' => 'CorrectHorseBattery!42',
-        ]);
+                'name' => ' PETUGAS ',
+                'password' => 'CorrectHorseBattery!42',
+            ]);
 
         $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
@@ -109,29 +108,13 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_unverified_user_is_redirected_to_email_verification(): void
-    {
-        $user = User::factory()->unverified()->create([
-            'name' => 'petugas',
-            'password' => Hash::make('CorrectHorseBattery!42'),
-        ]);
-
-        $response = $this->post('/login', [
-            'name' => 'petugas',
-            'password' => 'CorrectHorseBattery!42',
-        ]);
-
-        $response->assertRedirect(route('verification.notice'));
-        $this->assertAuthenticatedAs($user);
-    }
-
-    public function test_dashboard_requires_login_and_verified_email(): void
+    public function test_dashboard_requires_login_but_not_email_verification(): void
     {
         $this->get('/dashboard')->assertRedirect(route('login'));
 
         $this->actingAs(User::factory()->unverified()->create())
             ->get('/dashboard')
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
     }
 
     public function test_login_is_rate_limited(): void

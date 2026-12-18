@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'fonnte' => [
+        'url' => env('FONNTE_URL', 'https://api.fonnte.com/send'),
+        'token' => env('FONNTE_TOKEN'),
+        'sender' => env('FONNTE_SENDER'),
+        'delay_seconds' => (int) env('FONNTE_SEND_DELAY_SECONDS', 5),
+    ],
+
 ];
